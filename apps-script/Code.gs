@@ -22,6 +22,22 @@ const DEFAULT_MODEL = 'gemini-3.8-flash';
 const PENDING_PREFIX = '⏳ ';
 const TZ = 'Asia/Jerusalem';
 
+/**
+ * The ideas store. Claude can only create Drive files, not edit them, so every save is a new
+ * "ideas.json" (the previous one is renamed into a history folder). Read the newest one;
+ * IDEAS_FILE_ID is the fallback.
+ */
+function readIdeas_() {
+  let newest = null;
+  const it = DriveApp.getFilesByName('ideas.json');
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed() && (!newest || f.getDateCreated() > newest.getDateCreated())) newest = f;
+  }
+  const file = newest || DriveApp.getFileById(prop_('IDEAS_FILE_ID'));
+  return JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+}
+
 function prop_(name, fallback) {
   const v = PropertiesService.getScriptProperties().getProperty(name);
   if (!v && fallback === undefined) throw new Error('Missing script property: ' + name);
@@ -47,8 +63,7 @@ function doPost(e) {
     if (body.secret !== prop_('SECRET')) return json_({ ok: false, error: 'unauthorized' });
     // Read-only: the brain view asks for the ideas store.
     if (body.action === 'ideas') {
-      const text = DriveApp.getFileById(prop_('IDEAS_FILE_ID')).getBlob().getDataAsString('UTF-8');
-      return json_({ ok: true, ideas: JSON.parse(text) });
+      return json_({ ok: true, ideas: readIdeas_() });
     }
     if (!body.audio) return json_({ ok: false, error: 'no audio' });
 
@@ -236,6 +251,6 @@ function testGemini() {
 function testModels() {
   CacheService.getScriptCache().remove('flashModels');
   Logger.log('models: ' + modelsToTry_().join(', '));
-  const ideas = JSON.parse(DriveApp.getFileById(prop_('IDEAS_FILE_ID')).getBlob().getDataAsString('UTF-8'));
+  const ideas = readIdeas_();
   Logger.log('ideas.json OK – ' + ideas.ideas.length + ' ideas, regions: ' + Object.keys(ideas.regions).join(', '));
 }

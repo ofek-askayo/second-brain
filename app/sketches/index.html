@@ -33,30 +33,25 @@
   #back { position: fixed; top: 14px; right: 14px; z-index: 10; width: 46px; height: 46px; border-radius: 50%; border: 0;
           background: rgba(255,255,255,.85); font-size: 22px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
   #worldSym { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 30px; z-index: 10; }
-  #modes { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 6px;
-           background: rgba(255,255,255,.75); padding: 5px; border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
-  #modes button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font-size: 14px; color: #333; cursor: pointer; }
-  #modes button.on { background: #333; color: #fff; }
 
   .idea { cursor: pointer; }
-  .name { font-size: 10.5px; text-anchor: middle; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .tag rect { fill: rgba(255,253,245,.9); }
+  .tag text { font-size: 9.5px; fill: #3a3226; text-anchor: middle; dominant-baseline: central; font-weight: 600; }
   .sym2 { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-  .bridge-rope { fill: none; stroke: #6b4a2b; stroke-width: 1.4; }
-  .bridge-planks { fill: none; stroke: #b08559; stroke-width: 7; stroke-dasharray: 2.5 4; }
-  .myc { fill: none; stroke: #fff3a6; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 7; animation: flow 3s linear infinite; filter: drop-shadow(0 0 3px #fff3a6); }
-  @keyframes flow { to { stroke-dashoffset: -20; } }
-  .away { fill: none; stroke-width: 1.6; stroke-dasharray: 2 5; }
+  .tag { pointer-events: none; }
+  .myc { fill: none; stroke: #ffe9a8; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 2 6; animation: flow 3s linear infinite; filter: drop-shadow(0 0 2.5px #ffd76a); }
+  .mycBase { fill: none; stroke: rgba(255,233,168,.22); stroke-width: 1; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
 
   .bob { animation: bob 6s ease-in-out infinite; }
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  .drift { animation: drift 80s linear infinite; }
-  @keyframes drift { from { transform: translateX(-200px); } to { transform: translateX(600px); } }
-  .trot { animation: trot 26s linear infinite; }
+  .drift { animation: drift 90s linear infinite; }
+  @keyframes drift { from { transform: translateX(-220px); } to { transform: translateX(620px); } }
+  .trot { animation: trot 28s linear infinite; }
   @keyframes trot { 0% { transform: translateX(480px); } 100% { transform: translateX(-120px); } }
-  .mist { animation: mist 14s ease-in-out infinite alternate; }
-  @keyframes mist { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
-  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite; }
-  @keyframes sway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 7s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+  .grass { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
 
   /* ---------- card ---------- */
   #shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -91,10 +86,6 @@
   <svg id="worldSvg" viewBox="0 0 400 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"></svg>
   <button id="back" aria-label="חזרה למוח">🧠</button>
   <div id="worldSym"></div>
-  <div id="modes">
-    <button data-m="islands" class="on">🏝️ איים</button>
-    <button data-m="forest">🌳 יער</button>
-  </div>
 </div>
 
 <div id="shade"></div>
@@ -110,7 +101,7 @@
   </dl>
 </div>
 
-<div id="ver">sketch v3</div>
+<div id="ver">sketch v4</div>
 
 <script>
 const NS = 'http://www.w3.org/2000/svg';
@@ -166,8 +157,7 @@ const IDEAS = [
   { id: 'i7',  name: 'גינה במרפסת',   icon: '🪴', region: 'life',  stage: 'approved',   goal: 'עשבי תיבול טריים', description: 'שלושה עציצים, השקיה פעמיים בשבוע.', missing: 'איזה צמחים מחזיקים בשמש מלאה' },
   { id: 'i11', name: 'טיול אופניים',  icon: '🚲', region: 'life',  stage: 'raw',        goal: 'מסלול אחד בחודש', description: 'עוד לא נדון.', missing: 'הכול' }
 ];
-const CHAINS = [ ['i3','i9'], ['i3','i12'], ['i15','i16'], ['i13','i3'], ['i5','i10'], ['i1','i7'], ['i4','i2'],
-                 ['i15','i5'], ['i9','i4'] ];   // the last two cross regions
+const CHAINS = [ ['i3','i9'], ['i3','i12'], ['i15','i16'], ['i13','i3'], ['i5','i10'], ['i1','i7'], ['i4','i2'] ];
 const byId = Object.fromEntries(IDEAS.map(i => [i.id, i]));
 
 /* ---------------- brain ---------------- */
@@ -196,162 +186,185 @@ function stars() {
     s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${-Math.random()*4}s`; box.appendChild(s); }
 }
 
-/* ---------------- shared world pieces ---------------- */
-function sky(svg, [top, bottom]) {
-  const id = 'g' + Math.random().toString(36).slice(2);
-  const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
-  el('stop', { offset: 0, 'stop-color': top }, lg); el('stop', { offset: 1, 'stop-color': bottom }, lg);
-  el('rect', { x: 0, y: 0, width: 400, height: 760, fill: `url(#${id})` }, svg);
-}
-function cloud(svg, x, y, s = 1, delay = 0) {
-  const g = el('g', { class: 'drift', opacity: .9 }, svg); g.style.animationDelay = (-delay) + 's';
-  [[0,0,22],[22,-9,27],[48,0,20]].forEach(([dx,dy,r]) => el('circle', { cx: x+dx*s, cy: y+dy*s, r: r*s, fill: '#fff' }, g));
-}
-// Dream things in the sky: not linked to the ideas.
-function dreams(svg, top, bottom) {
-  const h = bottom - top;
-  const rb = el('g', { opacity: .3 }, svg);
-  ['#ff6b6b','#ffb86b','#ffe66b','#7be07b','#6bb8ff','#b58cff'].forEach((c, n) =>
-    el('path', { d: `M30 ${top + h*.95} A170 ${h*.75} 0 0 1 370 ${top + h*.95}`, transform: `translate(0 ${n*6})`, fill: 'none', stroke: c, 'stroke-width': 6 }, rb));
-  cloud(svg, 20, top + h*.2, 1, 10); cloud(svg, 200, top + h*.55, .8, 45); cloud(svg, 100, top + h*.85, .7, 25);
-  const uni = el('g', { class: 'trot' }, svg); txt(uni, '🦄', { x: 0, y: top + h*.38, 'font-size': 30 });
-  const bal = el('g', { class: 'bob' }, svg); txt(bal, '🎈', { x: 330, y: top + h*.25, 'font-size': 26 });
-  const wh = el('g', { class: 'drift' }, svg); wh.style.animationDelay = '-30s'; txt(wh, '🐋', { x: 0, y: top + h*.12, 'font-size': 28 });
-  [[60, .6],[300, .7]].forEach(([x, f], n) => { const b = el('g', { class: 'bob' }, svg); b.style.animationDelay = (-n*2.5) + 's';
-    txt(b, '🦋', { x, y: top + h*f, 'font-size': 16 }); });
-}
-function spread(n, from = 46, to = 354) { return Array.from({ length: n }, (_, j) => n === 1 ? (from + to) / 2 : from + (to - from) * j / (n - 1)); }
-// a dashed thread to the screen edge, with the other region's symbol, for links that leave this region
-function awayLink(svg, p, other, color, yEdge) {
-  const right = p.x > 200, ex = right ? 352 : 48;
-  el('path', { class: 'away', stroke: color, d: `M${p.x} ${p.y} Q${(p.x+ex)/2} ${yEdge - 30} ${ex} ${yEdge}` }, svg);
-  el('circle', { cx: ex, cy: yEdge, r: 14, fill: 'rgba(255,255,255,.8)' }, svg);
-  txt(svg, LOBES[other].icon, { class: 'sym2', x: ex, y: yEdge, 'font-size': 15 });
-}
-function crossLinks(region, ideas) {
-  const out = [];
-  CHAINS.forEach(([a, b]) => { const A = byId[a], B = byId[b];
-    if (A.region === region && B.region !== region) out.push([a, B.region]);
-    if (B.region === region && A.region !== region) out.push([b, A.region]); });
-  return out;
-}
-
-/* ---------------- world 1: floating islands ---------------- */
-// Height = maturity. Raw ideas are rocks in the mist; beta ideas float highest.
-const LEVEL_Y = { raw: 640, discussing: 525, approved: 415, ready: 310, beta: 205 };
-const ISLE = { raw: 15, discussing: 19, approved: 23, ready: 26, beta: 29 };
-function islands(svg, region, ideas) {
-  const L = LOBES[region];
-  sky(svg, L.sky);
-  dreams(svg, 60, 470);
-  const pos = {};
-  STAGE_ORDER.forEach(st => { const row = ideas.filter(i => i.stage === st);
-    spread(row.length, 60, 340).forEach((x, j) => pos[row[j].id] = { x, y: LEVEL_Y[st] + (j % 2 ? 22 : -8) }); });
-  // bridges first, behind the islands
-  CHAINS.forEach(([a, b]) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
-    const d = `M${p.x} ${p.y} Q${(p.x+q.x)/2} ${Math.max(p.y,q.y) + 34} ${q.x} ${q.y}`;
-    el('path', { class: 'bridge-planks', d }, svg);
-    el('path', { class: 'bridge-rope', d, transform: 'translate(0 -3)' }, svg);
-    el('path', { class: 'bridge-rope', d, transform: 'translate(0 3)' }, svg); });
-  crossLinks(region, ideas).forEach(([id, other]) => awayLink(svg, pos[id], other, '#8a6a4a', pos[id].y + 40));
-  // mist at the bottom, where the raw ideas sit
-  const mist = el('g', { class: 'mist' }, svg);
-  el('rect', { x: -40, y: 610, width: 480, height: 160, fill: '#ffffff', opacity: .55 }, mist);
-  [[40,612],[150,605],[270,614],[370,606]].forEach(([x,y]) => el('ellipse', { cx: x, cy: y, rx: 70, ry: 18, fill: '#fff', opacity: .6 }, mist));
-  ideas.forEach(i => {
-    const p = pos[i.id], s = ISLE[i.stage];
-    const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
-    el('rect', { x: -40, y: -s*1.6, width: 80, height: s*3.6, fill: 'transparent' }, g);
-    el('path', { d: `M${-s*1.15} 0 Q${-s*.7} ${s*1.2} 0 ${s*1.7} Q${s*.7} ${s*1.2} ${s*1.15} 0 Z`, fill: '#8a6a4a' }, g);
-    if (i.stage === 'raw') {
-      el('ellipse', { cx: 0, cy: 0, rx: s*1.15, ry: s*.32, fill: '#a3876a' }, g);
-      g.setAttribute('opacity', .8);
-    } else {
-      el('ellipse', { cx: 0, cy: 0, rx: s*1.15, ry: s*.32, fill: L.color }, g);
-      txt(g, STAGES[i.stage].mark, { x: s*.95, y: -s*.2, 'font-size': s*.55, 'text-anchor': 'middle' });
-    }
-    txt(g, i.icon, { class: 'sym2', x: 0, y: -s*.6, 'font-size': s*1.15 });
-    txt(g, i.name, { class: 'name', x: 0, y: s*1.7 + 12, fill: '#3b3355', stroke: 'rgba(255,255,255,.85)' });
-    g.addEventListener('click', () => openCard(i));
-  });
-}
-
-/* ---------------- world 2: forest with a root network ---------------- */
-// Above ground: one tree per idea, bigger as it matures, with the idea's symbol in its crown.
+/* ---------------- the world: a forest ---------------- */
+// Above ground: one tree per idea, bigger as it matures, with the idea's symbol and name in its crown.
 // Below ground: raw ideas wait as seeds. Linked ideas are joined by glowing threads through the soil.
 const GROUND_Y = 470;
-const TREE = { discussing: { h: 30, r: 19 }, approved: { h: 62, r: 25 }, ready: { h: 92, r: 29 }, beta: { h: 118, r: 33 } };
+const TREE = { discussing: { h: 42, r: 21 }, approved: { h: 74, r: 28 }, ready: { h: 104, r: 33 }, beta: { h: 132, r: 38 } };
+let uid = 0;
+const newId = p => p + (++uid);
+function grad(defs, type, stops, attrs = {}) {
+  const id = newId('gr');
+  const g = el(type === 'r' ? 'radialGradient' : 'linearGradient', Object.assign({ id }, type === 'r' ? {} : { x1: 0, y1: 0, x2: 0, y2: 1 }, attrs), defs);
+  stops.forEach(([o, c, op]) => el('stop', Object.assign({ offset: o, 'stop-color': c }, op != null ? { 'stop-opacity': op } : {}), g));
+  return `url(#${id})`;
+}
+function spread(n, from, to) { return Array.from({ length: n }, (_, j) => n === 1 ? (from + to) / 2 : from + (to - from) * j / (n - 1)); }
+// A small label right under the symbol, on its own light background so it reads on anything.
+function tag(parent, s, x, y) {
+  const g = el('g', { class: 'tag' }, parent);
+  const r = el('rect', { rx: 6, ry: 6 }, g);
+  const t = txt(g, s, { x, y });
+  const w = t.getComputedTextLength() + 10;
+  Object.entries({ x: x - w / 2, y: y - 7, width: w, height: 14 }).forEach(([k, v]) => r.setAttribute(k, v));
+}
+function softCloud(svg, defs, x, y, s, delay) {
+  const f = newId('bl');
+  const flt = el('filter', { id: f, x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+  el('feGaussianBlur', { stdDeviation: 1.6 }, flt);
+  const g = el('g', { class: 'drift', filter: `url(#${f})` }, svg); g.style.animationDelay = (-delay) + 's';
+  el('ellipse', { cx: x + 30*s, cy: y + 10*s, rx: 46*s, ry: 10*s, fill: '#dfe6ee', opacity: .8 }, g);
+  [[0,4,17],[18,-6,22],[38,-2,19],[54,6,13],[28,6,18]].forEach(([dx,dy,r]) => el('circle', { cx: x+dx*s, cy: y+dy*s, r: r*s, fill: '#fff' }, g));
+}
+function hills(svg, defs) {
+  el('path', { d: 'M0 420 C60 380,120 395,170 405 C230 375,300 370,400 400 L400 480 L0 480 Z', fill: grad(defs, 'l', [[0, '#b9cdb8'], [1, '#a8c2a5']]), opacity: .85 }, svg);
+  // far tree line
+  for (let x = 4; x < 400; x += 9) { const y = 412 - 14 * Math.sin(x / 55) + (x % 3) * 2;
+    el('ellipse', { cx: x, cy: y, rx: 6, ry: 9 + (x % 4), fill: '#8fae8c', opacity: .7 }, svg); }
+  el('path', { d: 'M0 445 C80 425,150 440,220 438 C290 430,340 428,400 440 L400 480 L0 480 Z', fill: grad(defs, 'l', [[0, '#8fbf7a'], [1, '#76a862']]) }, svg);
+}
+function skyScene(svg, defs, L) {
+  el('rect', { x: 0, y: 0, width: 400, height: 760, fill: grad(defs, 'l', [[0, L.sky[0]], [.55, '#eaf3fb'], [1, '#f6f1e4']]) }, svg);
+  // sun with a soft glow
+  el('circle', { cx: 300, cy: 120, r: 90, fill: grad(defs, 'r', [[0, '#fff6c9', .9], [.35, '#fff3b0', .45], [1, '#fff3b0', 0]]) }, svg);
+  el('circle', { cx: 300, cy: 120, r: 20, fill: '#fff8d6' }, svg);
+  // rainbow: one soft band, its feet fading behind the hills
+  const m = newId('mk'); const mask = el('mask', { id: m }, defs);
+  el('rect', { x: 0, y: 0, width: 400, height: 470, fill: grad(defs, 'l', [[0, '#fff'], [.6, '#fff'], [1, '#000']], { gradientUnits: 'userSpaceOnUse', x1: 0, y1: 150, x2: 0, y2: 440 }) }, mask);
+  el('circle', { cx: 170, cy: 470, r: 250, mask: `url(#${m})`, opacity: .55,
+    fill: grad(defs, 'r', [[0, '#fff', 0], [.80, '#fff', 0], [.815, '#9b6bff', .7], [.84, '#4f9bff', .8], [.865, '#5fd07a', .8],
+                         [.89, '#ffe25c', .85], [.915, '#ffa94d', .85], [.94, '#ff5f5f', .8], [.955, '#ff5f5f', 0], [1, '#fff', 0]],
+                { gradientUnits: 'userSpaceOnUse', cx: 170, cy: 470, r: 250 }) }, svg);
+  softCloud(svg, defs, 20, 95, 1, 10); softCloud(svg, defs, 220, 210, .8, 50); softCloud(svg, defs, 90, 290, .65, 25);
+  // dream things, not linked to the ideas
+  const wh = el('g', { class: 'drift' }, svg); wh.style.animationDelay = '-35s'; txt(wh, '🐋', { x: 0, y: 150, 'font-size': 26, opacity: .9 });
+  const bal = el('g', { class: 'bob' }, svg); txt(bal, '🎈', { x: 70, y: 200, 'font-size': 22 });
+  const uni = el('g', { class: 'trot' }, svg); txt(uni, '🦄', { x: 0, y: 250, 'font-size': 26 });
+  [[340, 330],[60, 360]].forEach(([x, y], n) => { const b = el('g', { class: 'bob' }, svg); b.style.animationDelay = (-n*2.5) + 's';
+    txt(b, '🦋', { x, y, 'font-size': 13 }); });
+}
+function soil(svg, defs) {
+  const top = `M0 ${GROUND_Y} C100 ${GROUND_Y-8},300 ${GROUND_Y+6},400 ${GROUND_Y-3}`;
+  el('path', { d: `${top} L400 760 L0 760 Z`, fill: grad(defs, 'l', [[0, '#6e4a2e'], [.35, '#553722'], [1, '#2e1e12']]) }, svg);
+  // layers in the soil
+  [[530, .25], [600, .18], [705, .14]].forEach(([y, op], n) =>
+    el('path', { d: `M0 ${y} C90 ${y-10+n*4},200 ${y+12},300 ${y-4} S380 ${y+6},400 ${y}`, stroke: `rgba(0,0,0,${op})`, 'stroke-width': 7, fill: 'none' }, svg));
+  // stones and grit
+  for (let n = 0; n < 14; n++) { const x = (n * 83 + 17) % 390, y = GROUND_Y + 30 + (n * 53) % 270;
+    el('ellipse', { cx: x, cy: y, rx: 4 + n % 4, ry: 2.5 + n % 3, fill: n % 2 ? '#7d6a58' : '#8b7865', opacity: .75 }, svg); }
+  for (let n = 0; n < 40; n++) el('circle', { cx: (n * 47) % 400, cy: GROUND_Y + 15 + (n * 29) % 285, r: .9, fill: 'rgba(255,230,200,.18)' }, svg);
+  // turf edge
+  el('path', { d: top, stroke: '#5e9b45', 'stroke-width': 7, fill: 'none' }, svg);
+  el('path', { d: top, stroke: '#7dbb5c', 'stroke-width': 3, fill: 'none', transform: 'translate(0 -2)' }, svg);
+}
+function grassBlades(svg) {
+  const g = el('g', {}, svg);
+  for (let x = 2; x < 400; x += 5) {
+    const y = GROUND_Y - 2 + 4 * Math.sin(x / 40), h = 6 + (x * 7) % 8, lean = ((x * 13) % 7) - 3;
+    const b = el('path', { class: 'grass', d: `M${x - 1.5} ${y} Q${x + lean * .4} ${y - h * .6} ${x + lean} ${y - h} Q${x + lean * .3} ${y - h * .5} ${x + 1.5} ${y} Z`,
+      fill: ['#5f9e46', '#78b85a', '#4e8a3a'][x % 3] }, g);
+    b.style.animationDelay = (-(x % 11) * .4) + 's';
+  }
+}
+function roots(svg, x, y, t) {
+  const n = t.h > 60 ? 5 : 3;
+  for (let k = 0; k < n; k++) {
+    const a = (k / (n - 1)) * 2 - 1, len = t.h * .45 + 14;
+    el('path', { d: `M${x + a * 3} ${y} C${x + a * 6} ${y + len * .5},${x + a * len * .55} ${y + len * .35},${x + a * len * .85} ${y + len * .8}`,
+      stroke: '#3d2716', 'stroke-width': 3.4 - Math.abs(a) * 1.6, fill: 'none', 'stroke-linecap': 'round', opacity: .8 }, svg);
+  }
+}
+function tree(parent, i, t, defs, crownFill, n) {
+  const g = el('g', { class: 'sway' }, parent); g.style.animationDelay = (-n * 1.3) + 's';
+  const w = 3 + t.h / 22;
+  el('ellipse', { cx: 0, cy: 3, rx: t.r * 1.1, ry: 4, fill: 'rgba(0,0,0,.18)' }, g);
+  // tapered trunk with two branches
+  el('path', { d: `M${-w} 2 C${-w*.7} ${-t.h*.4},${-w*.5} ${-t.h*.75},${-w*.35} ${-t.h - 4} L${w*.35} ${-t.h - 4} C${w*.5} ${-t.h*.75},${w*.7} ${-t.h*.4},${w} 2 Z`, fill: '#6a4428' }, g);
+  el('path', { d: `M${-w*.2} 0 C0 ${-t.h*.4},${-w*.4} ${-t.h*.8},0 ${-t.h}`, stroke: 'rgba(0,0,0,.18)', 'stroke-width': 1, fill: 'none' }, g);
+  if (t.h > 50) {
+    el('path', { d: `M0 ${-t.h*.6} Q${t.r*.3} ${-t.h*.75} ${t.r*.6} ${-t.h*.92}`, stroke: '#6a4428', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, g);
+    el('path', { d: `M0 ${-t.h*.7} Q${-t.r*.3} ${-t.h*.82} ${-t.r*.55} ${-t.h*.98}`, stroke: '#6a4428', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, g);
+  }
+  // crown: clusters of leaves, a dark layer underneath for depth
+  const cy = -t.h - t.r * .55;
+  const blobs = [[0,0,1],[-.6,.2,.72],[.6,.2,.72],[-.35,-.45,.7],[.35,-.45,.7],[0,.4,.7],[-.8,-.15,.5],[.8,-.15,.5]];
+  blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r + 2, cy: cy + dy*t.r + 4, r: t.r*k*.72, fill: '#2f5a28' }, g));
+  blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*k*.7, fill: crownFill }, g));
+  [[-.4,-.5],[.1,-.65],[-.65,-.05]].forEach(([dx,dy]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*.18, fill: 'rgba(220,255,190,.22)' }, g));
+  // blossoms (ready) and fruit (beta)
+  if (i.stage === 'ready') [[-.75,.25],[.7,-.3],[.2,.55],[-.2,-.7],[.85,.35],[-.55,-.45]].forEach(([dx,dy]) => {
+    el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: 3, fill: '#ffd1e3' }, g);
+    el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: 1.1, fill: '#ffe680' }, g); });
+  if (i.stage === 'beta') {
+    const fr = grad(defs, 'r', [[0, '#ff8a7a'], [.6, '#e0302a'], [1, '#a81c18']], { cx: .35, cy: .35 });
+    [[-.8,.3],[.75,-.25],[.3,.6],[-.3,-.7],[.85,.45],[-.6,-.35]].forEach(([dx,dy]) => {
+      el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: 4.2, fill: fr }, g);
+      el('path', { d: `M${dx*t.r} ${cy + dy*t.r - 4} l1 -2.5`, stroke: '#4a3020', 'stroke-width': 1 }, g); });
+    el('circle', { cx: t.r * .9, cy: 0, r: 4, fill: fr }, parent);   // one already fell
+  }
+  // symbol in a soft halo, name right under it
+  el('circle', { cx: 0, cy: cy - 3, r: t.r * .48, fill: 'rgba(255,255,240,.35)' }, g);
+  txt(g, i.icon, { class: 'sym2', x: 0, y: cy - 3, 'font-size': Math.max(14, t.r * .75) });
+  tag(g, i.name, 0, cy + t.r * .42 + 6);
+}
+function seed(parent, i, fill) {
+  el('ellipse', { cx: 0, cy: 2, rx: 22, ry: 15, fill: 'rgba(0,0,0,.22)' }, parent);   // its little hollow in the soil
+  el('path', { d: 'M-15 1 C-15 -10,6 -14,16 -3 C11 9,-9 11,-15 1 Z', fill, stroke: '#6e4a26', 'stroke-width': 1.2 }, parent);
+  el('path', { d: 'M-11 1 C-4 -4,6 -5,12 -3', stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1.2, fill: 'none' }, parent);
+  el('path', { d: 'M15 -3 q3 -6 2 -12', stroke: '#9ccf6e', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, parent);
+  el('path', { d: 'M-14 3 q-5 4 -6 10 M-12 5 q-1 5 -4 9', stroke: '#d9c2a0', 'stroke-width': .8, fill: 'none' }, parent);
+  txt(parent, i.icon, { class: 'sym2', x: 0, y: -1, 'font-size': 14 });
+  tag(parent, i.name, 0, 23);
+}
 function forest(svg, region, ideas) {
   const L = LOBES[region];
-  sky(svg, L.sky);
-  dreams(svg, 60, 300);
-  // soil
-  const id = 's' + Math.random().toString(36).slice(2);
-  const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
-  el('stop', { offset: 0, 'stop-color': '#7a5233' }, lg); el('stop', { offset: 1, 'stop-color': '#3b2616' }, lg);
-  el('path', { d: `M0 ${GROUND_Y} C100 ${GROUND_Y-10},300 ${GROUND_Y+8},400 ${GROUND_Y-4} L400 760 L0 760 Z`, fill: `url(#${id})` }, svg);
-  el('path', { d: `M0 ${GROUND_Y} C100 ${GROUND_Y-10},300 ${GROUND_Y+8},400 ${GROUND_Y-4}`, stroke: '#6bbf59', 'stroke-width': 8, fill: 'none' }, svg);
-  for (let n = 0; n < 18; n++) el('circle', { cx: (n * 71) % 400, cy: GROUND_Y + 60 + (n * 37) % 240, r: 2 + n % 3, fill: 'rgba(0,0,0,.18)' }, svg);
+  const defs = el('defs', {}, svg);
+  skyScene(svg, defs, L);
+  hills(svg, defs);
+  soil(svg, defs);
 
   const pos = {};
   const up = ideas.filter(i => i.stage !== 'raw').sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
-  // biggest trees in the middle
-  const order = []; up.slice().reverse().forEach((t, n) => n % 2 ? order.push(t) : order.unshift(t));
-  spread(order.length, 72, 328).forEach((x, j) => pos[order[j].id] = { x, y: GROUND_Y + 4, up: true });
+  const order = []; up.slice().reverse().forEach((t, n) => n % 2 ? order.push(t) : order.unshift(t));   // biggest in the middle
+  const half = Math.min(128, (order.length - 1) * 45);
+  spread(order.length, 200 - half, 200 + half).forEach((x, j) => pos[order[j].id] = { x, y: GROUND_Y + (j % 2 ? 9 : 0), up: true });
   const seeds = ideas.filter(i => i.stage === 'raw');
-  spread(seeds.length, 80, 320).forEach((x, j) => pos[seeds[j].id] = { x, y: 650 + (j % 2 ? 24 : 0) });
+  const sh = Math.min(110, (seeds.length - 1) * 55);
+  spread(seeds.length, 200 - sh, 200 + sh).forEach((x, j) => pos[seeds[j].id] = { x, y: 640 + (j % 2 ? 34 : 0) });
 
-  // roots
-  order.forEach(i => { const p = pos[i.id], t = TREE[i.stage];
-    [-1, 0, 1].forEach(k => el('path', { d: `M${p.x} ${p.y} q${k*14} ${t.h*.35} ${k*26} ${t.h*.55 + 10}`, stroke: '#4a2f1a', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, svg)); });
-  // root network (links)
-  CHAINS.forEach(([a, b]) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
-    const py = p.y + (p.up ? 40 : 0), qy = q.y + (q.up ? 40 : 0);
-    el('path', { class: 'myc', d: `M${p.x} ${py} C${p.x} ${py + 70},${q.x} ${qy + 70},${q.x} ${qy}` }, svg); });
-  crossLinks(region, ideas).forEach(([id, other]) => { const p = pos[id];
-    awayLink(svg, { x: p.x, y: p.y + (p.up ? 40 : 0) }, other, '#fff3a6', 700); });
+  order.forEach(i => roots(svg, pos[i.id].x, pos[i.id].y, TREE[i.stage]));
+  // the root network: only links inside this region
+  CHAINS.forEach(([a, b], n) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
+    const py = p.y + (p.up ? 48 : -6), qy = q.y + (q.up ? 48 : -6), dip = 50 + (n % 3) * 18;
+    const d = `M${p.x} ${py} C${p.x + 10} ${py + dip},${q.x - 10} ${qy + dip},${q.x} ${qy}`;
+    el('path', { class: 'mycBase', d }, svg); el('path', { class: 'myc', d }, svg); });
 
-  // trees
-  order.forEach((i, n) => {
+  const seedFill = grad(defs, 'l', [[0, '#d9a66b'], [1, '#9c6a3a']]);
+  seeds.forEach(i => { const g = el('g', { class: 'idea', transform: `translate(${pos[i.id].x},${pos[i.id].y})` }, svg);
+    el('rect', { x: -32, y: -22, width: 64, height: 54, fill: 'transparent' }, g);
+    seed(g, i, seedFill); g.addEventListener('click', () => openCard(i)); });
+
+  const crowns = [grad(defs, 'r', [[0, '#9bd873'], [1, '#4f8f3c']], { cx: .35, cy: .3 }),
+                  grad(defs, 'r', [[0, '#8ccf6a'], [1, '#447f36']], { cx: .4, cy: .3 })];
+  order.map((i, n) => [i, n]).sort((a, b) => pos[a[0].id].y - pos[b[0].id].y).forEach(([i, n]) => {
     const p = pos[i.id], t = TREE[i.stage];
     const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
-    el('rect', { x: -36, y: -t.h - t.r*2, width: 72, height: t.h + t.r*2 + 26, fill: 'transparent' }, g);
-    const tree = el('g', { class: 'sway' }, g); tree.style.animationDelay = (-n) + 's';
-    el('rect', { x: -3 - t.h/40, y: -t.h, width: 6 + t.h/20, height: t.h, rx: 2, fill: '#6b4426' }, tree);
-    el('circle', { cx: 0, cy: -t.h - t.r*.6, r: t.r, fill: L.color }, tree);
-    el('circle', { cx: -t.r*.35, cy: -t.h - t.r*.95, r: t.r*.45, fill: 'rgba(255,255,255,.18)' }, tree);
-    if (i.stage === 'ready') [[-.8,-.2],[.75,-.5],[.1,.6]].forEach(([dx,dy]) => txt(tree, '🌸', { x: dx*t.r, y: -t.h - t.r*.6 + dy*t.r, 'font-size': 9, class: 'sym2' }));
-    if (i.stage === 'beta') [[-.85,.1],[.8,-.3],[-.2,.85],[.5,.7]].forEach(([dx,dy]) => txt(tree, '🍎', { x: dx*t.r, y: -t.h - t.r*.6 + dy*t.r, 'font-size': 10, class: 'sym2' }));
-    txt(tree, i.icon, { class: 'sym2', x: 0, y: -t.h - t.r*.6, 'font-size': t.r * .95 });
-    txt(g, i.name, { class: 'name', x: 0, y: 20, fill: '#fff', stroke: 'rgba(40,25,10,.6)' });
+    el('rect', { x: -t.r * 1.1, y: -t.h - t.r * 1.8, width: t.r * 2.2, height: t.h + t.r * 1.8 + 6, fill: 'transparent' }, g);
+    tree(g, i, t, defs, crowns[n % 2], n);
     g.addEventListener('click', () => openCard(i));
   });
-  // seeds underground
-  seeds.forEach(i => {
-    const p = pos[i.id];
-    const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
-    el('ellipse', { cx: 0, cy: 0, rx: 19, ry: 15, fill: '#c9955c', stroke: '#8a5d33', 'stroke-width': 2 }, g);
-    el('path', { d: 'M0 -15 q4 -10 10 -12', stroke: '#7bc96f', 'stroke-width': 2, fill: 'none' }, g);
-    txt(g, i.icon, { class: 'sym2', x: 0, y: 1, 'font-size': 16 });
-    txt(g, i.name, { class: 'name', x: 0, y: 30, fill: '#fff', stroke: 'rgba(40,25,10,.6)' });
-    g.addEventListener('click', () => openCard(i));
-  });
+  grassBlades(svg);
 }
 
 /* ---------------- navigation ---------------- */
-let mode = 'islands', current = null;
+let current = null;
 function drawWorld(region) {
   current = region;
   const svg = document.getElementById('worldSvg'); svg.innerHTML = '';
   const ideas = IDEAS.filter(i => i.region === region && i.stage !== 'recycle');
-  (mode === 'islands' ? islands : forest)(svg, region, ideas);
+  forest(svg, region, ideas);
   document.getElementById('worldSym').textContent = LOBES[region].icon;
 }
-document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => {
-  mode = b.dataset.m;
-  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
-  if (current) drawWorld(current);
-}));
 function enter(region) {
   const svg = document.getElementById('brainSvg');
   const [sx, sy] = LOBES[region].sym;

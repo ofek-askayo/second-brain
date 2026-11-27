@@ -3,149 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>עולם הרעיונות – סקיצות</title>
+<title>עולם הרעיונות – סקיצה</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", Arial, sans-serif; }
-  body { transition: background .6s, color .6s; }
-  #bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-  #top { position: fixed; top: 0; inset-inline: 0; z-index: 5; display: flex; gap: 8px; justify-content: center; padding: 12px; }
-  #top button { border: 0; border-radius: 999px; padding: 8px 14px; font-size: 15px; cursor: pointer; background: rgba(255,255,255,.18); color: inherit; }
-  #top button.on { background: rgba(255,255,255,.9); color: #222; font-weight: 600; }
-  #ver { position: fixed; bottom: 6px; left: 8px; font-size: 11px; opacity: .5; z-index: 5; }
-  #stage { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 8px 16px; }
-  #title { font-size: 13px; opacity: .65; margin-bottom: 4px; letter-spacing: .5px; }
-  svg#world { width: min(100%, 560px); height: auto; overflow: visible; }
-  #legend { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; font-size: 13px; }
-  #legend span { display: inline-flex; align-items: center; gap: 5px; opacity: .85; }
-  #legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  body { background: radial-gradient(ellipse at 50% 35%, #1c2656 0%, #0d1330 70%); color: #eef0ff; }
+  #ver { position: fixed; bottom: 6px; left: 8px; font-size: 11px; opacity: .45; z-index: 20; }
+
+  /* ---------- brain screen ---------- */
+  #brainView { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px 6px;
+               transition: opacity .55s ease; }
+  #brainSvg { width: min(100%, 560px); height: auto; transition: transform .7s cubic-bezier(.6,0,.3,1); overflow: visible; }
+  body.zoomed #brainView { opacity: 0; pointer-events: none; }
+  .star { position: fixed; width: 2px; height: 2px; background: #fff; border-radius: 50%; animation: twinkle 4s ease-in-out infinite; pointer-events: none; }
+  @keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .85; } }
+
+  .lobe { cursor: pointer; transition: filter .3s; }
+  .lobe .fill { opacity: .92; }
+  .lobe.empty .fill { opacity: .38; }
+  .lobe .gyri { fill: none; stroke: rgba(0,0,0,.2); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+  .lobe .sym { font-size: 30px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .lobe.empty .sym { opacity: .45; }
+  .lobe:not(.empty) .sym { animation: breathe 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  .lobe:active { filter: brightness(1.15); }
+  .gap { fill: none; stroke: #141b40; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+
+  /* ---------- world screen ---------- */
+  #worldView { position: fixed; inset: 0; opacity: 0; pointer-events: none; transform: scale(.85); transition: opacity .55s ease .25s, transform .7s ease .2s; }
+  body.zoomed #worldView { opacity: 1; pointer-events: auto; transform: scale(1); }
+  #worldSvg { width: 100%; height: 100%; display: block; }
+  #back { position: fixed; top: 14px; right: 14px; z-index: 10; width: 46px; height: 46px; border-radius: 50%; border: 0;
+          background: rgba(255,255,255,.85); font-size: 22px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  #worldSym { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 30px; z-index: 10; }
 
   .tree { cursor: pointer; }
   .tree .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite; }
   @keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-  .chain { stroke-width: 1.3; fill: none; }
-  .watermark { font-size: 46px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .chain { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 2; stroke-dasharray: 1 6; stroke-linecap: round; }
+
+  .spin { transform-box: fill-box; transform-origin: center; animation: spin 30s linear infinite; }
+  .spin.fast { animation-duration: 14s; }
+  .spin.rev { animation-direction: reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bob { animation: bob 6s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  .drift { animation: drift 70s linear infinite; }
+  @keyframes drift { from { transform: translateX(-160px); } to { transform: translateX(560px); } }
+  .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 15% { transform: scale(1.08); } 30% { transform: scale(1); } 45% { transform: scale(1.05); } }
+  .ripple { transform-box: fill-box; transform-origin: center; animation: ripple 4s ease-out infinite; }
+  @keyframes ripple { from { transform: scale(.3); opacity: .8; } to { transform: scale(1.4); opacity: 0; } }
+  .rise { animation: rise 9s linear infinite; }
+  @keyframes rise { from { transform: translateY(0); opacity: 0; } 15% { opacity: .8; } to { transform: translateY(-260px); opacity: 0; } }
 
   /* ---------- card ---------- */
-  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .25s; }
-  #card { position: fixed; inset-inline: 0; bottom: 0; z-index: 9; margin: 0 auto; max-width: 520px; padding: 20px 22px 28px;
-          border-radius: 22px 22px 0 0; transform: translateY(110%); transition: transform .3s ease; }
+  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #card { position: fixed; inset-inline: 0; bottom: 0; z-index: 31; margin: 0 auto; max-width: 520px; padding: 20px 22px 28px;
+          border-radius: 22px 22px 0 0; transform: translateY(110%); transition: transform .3s ease; background: #fffdf7; color: #33302b;
+          box-shadow: 0 -6px 30px rgba(0,0,0,.25); }
   body.card-open #shade { opacity: 1; pointer-events: auto; }
   body.card-open #card { transform: translateY(0); }
   #card .head { display: flex; align-items: center; gap: 12px; }
   #card .icon { font-size: 40px; }
   #card h2 { margin: 0; font-size: 22px; }
-  #card .chip { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; }
-  #card dl { margin: 16px 0 0; }
+  #card .chip { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; background: #eee6d6; }
   #card dt { font-size: 12px; opacity: .6; margin-top: 12px; }
   #card dd { margin: 2px 0 0; font-size: 15px; line-height: 1.45; }
-
-  /* ---------- A: לילה ---------- */
-  body.a { background: radial-gradient(ellipse at 50% 30%, #1b2550 0%, #0b1026 70%); color: #e9ecff; }
-  body.a .brain-base { fill: #141b3d; }
-  body.a .brain-outline { fill: none; stroke: #b9c4ff; stroke-opacity: .55; stroke-width: 1.5; }
-  body.a .region { opacity: .42; filter: url(#glow); }
-  body.a .gyri { stroke: #b9c4ff; stroke-opacity: .18; }
-  body.a .chain { stroke: #fff6c8; stroke-opacity: .55; }
-  body.a .watermark { opacity: .16; }
-  body.a #card { background: #161d42; color: #e9ecff; box-shadow: 0 -8px 40px rgba(120,140,255,.25); }
-  .star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; animation: twinkle 4s ease-in-out infinite; }
-  @keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .9; } }
-  .fly { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff3a0; box-shadow: 0 0 10px 3px rgba(255,240,150,.6); animation: drift 18s ease-in-out infinite alternate; }
-  @keyframes drift { from { transform: translate(0,0); } to { transform: translate(var(--dx), var(--dy)); } }
-
-  /* ---------- B: צבעי מים ---------- */
-  body.b { background: #fbf6ec; color: #4a3f35; }
-  body.b #top button { background: rgba(74,63,53,.08); }
-  body.b #top button.on { background: #4a3f35; color: #fbf6ec; }
-  body.b .brain-base { fill: #fffdf7; }
-  body.b .brain-outline { fill: none; stroke: #6b5b4b; stroke-width: 1.6; stroke-linecap: round; filter: url(#rough); }
-  body.b .region { opacity: .55; filter: url(#water); }
-  body.b .gyri { stroke: #6b5b4b; stroke-opacity: .22; filter: url(#rough); }
-  body.b .chain { stroke: #6b5b4b; stroke-opacity: .45; stroke-dasharray: none; }
-  body.b .watermark { opacity: .14; }
-  body.b #card { background: #fffdf7; color: #4a3f35; box-shadow: 0 -6px 30px rgba(0,0,0,.12); }
-  .cloud { position: absolute; background: #fff; border-radius: 50%; filter: blur(18px); opacity: .9; animation: float 60s linear infinite; }
-  @keyframes float { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
-
-  /* ---------- C: מפה ---------- */
-  body.c { background: #bfe1e3; color: #3d2f1a; font-family: Georgia, "Times New Roman", serif; }
-  body.c #top button { background: rgba(61,47,26,.1); }
-  body.c #top button.on { background: #3d2f1a; color: #f3e6c8; }
-  body.c .brain-base { fill: #f3e6c8; }
-  body.c .brain-outline { fill: none; stroke: #8a6d3b; stroke-width: 2.6; }
-  body.c .region { opacity: .4; stroke: #8a6d3b; stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: .8; }
-  body.c .gyri { display: none; }
-  body.c .chain { stroke: #8a6d3b; stroke-opacity: .7; stroke-dasharray: 2 3; }
-  body.c .watermark { opacity: .22; }
-  body.c #card { background: #f3e6c8; color: #3d2f1a; box-shadow: 0 -6px 30px rgba(0,0,0,.2); border-top: 3px solid #8a6d3b; }
-  .waves { position: absolute; inset: -40px; opacity: .45;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24'%3E%3Cpath d='M0 12 Q15 4 30 12 T60 12' fill='none' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E");
-    animation: waves 12s linear infinite; }
-  @keyframes waves { from { background-position: 0 0; } to { background-position: 60px 24px; } }
-  .compass { position: absolute; bottom: 40px; right: 16px; font-size: 34px; opacity: .55; animation: spin 40s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
-<body class="a">
-<div id="bg"></div>
+<body>
+<div id="stars"></div>
 
-<div id="top">
-  <button data-s="a" class="on">א · לילה</button>
-  <button data-s="b">ב · צבעי מים</button>
-  <button data-s="c">ג · מפה</button>
+<div id="brainView">
+  <svg id="brainSvg" viewBox="40 20 320 290" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="cerebrum" d="M60 170 C40 120,70 60,130 50 C160 25,220 25,250 40 C300 35,350 70,355 120 C370 160,345 200,310 205 C290 225,250 225,230 215 C200 230,150 225,130 210 C90 215,60 200,60 170 Z"/>
+      <clipPath id="cClip"><use href="#cerebrum"/></clipPath>
+    </defs>
+    <!-- brain stem -->
+    <path d="M232 214 C237 248,234 274,226 302 L252 302 C256 274,258 248,262 216 Z" fill="#59607f"/>
+    <g id="lobes"></g>
+  </svg>
 </div>
 
-<div id="stage">
-  <div id="title">רעיונות לדוגמה בלבד</div>
-  <svg id="world" viewBox="42 24 322 280" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <path id="cerebrumPath" d="M60 170 C40 120,70 60,130 50 C160 25,220 25,250 40 C300 35,350 70,355 120 C370 160,345 200,310 205 C290 225,250 225,230 215 C200 230,150 225,130 210 C90 215,60 200,60 170 Z"/>
-      <clipPath id="cerebrumClip"><use href="#cerebrumPath"/></clipPath>
-      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
-      <filter id="water" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="4"/>
-        <feDisplacementMap in="SourceGraphic" scale="14"/>
-        <feGaussianBlur stdDeviation="1.4"/>
-      </filter>
-      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
-    </defs>
-
-    <!-- brain body -->
-    <path class="brain-base" d="M235 212 C240 245,236 272,228 298 L252 298 C256 272,258 245,262 214 Z"/>
-    <ellipse class="brain-base" cx="290" cy="240" rx="48" ry="28"/>
-    <use class="brain-base" href="#cerebrumPath"/>
-
-    <g id="regions"></g>
-
-    <g class="gyri" clip-path="url(#cerebrumClip)" fill="none" stroke-width="1.4">
-      <path d="M85 100 C105 80,135 90,148 66"/>
-      <path d="M95 150 C120 135,135 160,158 142"/>
-      <path d="M180 58 C192 78,212 70,222 48"/>
-      <path d="M255 62 C275 82,298 70,318 92"/>
-      <path d="M290 150 C310 140,322 166,345 156"/>
-      <path d="M140 196 C170 180,200 204,232 186"/>
-    </g>
-
-    <use class="brain-outline" href="#cerebrumPath"/>
-    <ellipse class="brain-outline" cx="290" cy="240" rx="48" ry="28"/>
-    <path class="brain-outline" d="M235 214 C240 245,236 272,228 298 M262 216 C258 245,256 272,252 298"/>
-
-    <g id="marks"></g>
-    <g id="chains"></g>
-    <g id="trees"></g>
-  </svg>
-  <div id="legend"></div>
+<div id="worldView">
+  <svg id="worldSvg" viewBox="0 0 400 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"></svg>
+  <button id="back" aria-label="חזרה למוח">🧠</button>
+  <div id="worldSym"></div>
 </div>
 
 <div id="shade"></div>
 <div id="card" role="dialog" aria-modal="true">
   <div class="head">
     <div class="icon" id="cIcon"></div>
-    <div>
-      <h2 id="cName"></h2>
-      <span class="chip" id="cStage"></span>
-    </div>
+    <div><h2 id="cName"></h2><span class="chip" id="cStage"></span></div>
   </div>
   <dl>
     <dt>מטרה</dt><dd id="cGoal"></dd>
@@ -154,29 +106,39 @@
   </dl>
 </div>
 
-<div id="ver">sketch v1</div>
+<div id="ver">sketch v2</div>
 
 <script>
-const REGIONS = {
-  build: { name: 'בנייה', icon: '🛠️', c: { x: 105, y: 112 }, shape: 'poly', pts: '0,0 175,0 170,90 150,145 0,240' },
-  self:  { name: 'אני',   icon: '🫀', c: { x: 208, y: 112 }, shape: 'poly', pts: '170,90 245,85 255,140 205,150 150,145' },
-  learn: { name: 'למידה', icon: '📚', c: { x: 198, y: 186 }, shape: 'poly', pts: '0,260 150,145 205,150 255,140 300,215 300,260' },
-  fun:   { name: 'כיף',   icon: '🎨', c: { x: 298, y: 112 }, shape: 'poly', pts: '175,0 400,0 400,260 300,215 255,140 245,85 170,90' },
-  life:  { name: 'לחיות', icon: '🧭', c: { x: 290, y: 240 }, shape: 'ellipse' }
-};
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 
-const PALETTES = {
-  a: { build: '#ff9f43', learn: '#54a0ff', self: '#ff6b81', fun: '#c56cf0', life: '#1dd1a1' },
-  b: { build: '#f6b27a', learn: '#8ec5e8', self: '#f39fae', fun: '#c9a7e8', life: '#9bd8b4' },
-  c: { build: '#e8a36b', learn: '#7fb0c9', self: '#d98a8a', fun: '#b49ad6', life: '#8fbf7f' }
+// Lobes as puzzle pieces. Brain faces left: frontal = build, parietal = self, occipital = fun, temporal = learn, cerebellum = life.
+const C = 'C212 70,206 110,195 155';                       // central sulcus (down)
+const S = 'C215 150,235 145,255 140';                      // lateral fissure, right part
+const LOBES = {
+  build: { icon: '🛠️', color: '#ff9f43', sym: [118, 112],
+           d: `M0 0 L218 0 L218 28 ${C} C165 162,130 172,80 190 L0 260 Z`,
+           gyri: ['M80 100 C100 80,130 90,145 62', 'M95 150 C120 132,140 155,170 128', 'M150 95 C165 80,180 90,195 70'] },
+  self:  { icon: '🫀', color: '#ff6b81', sym: [256, 88],
+           d: `M218 0 L218 28 ${C} ${S} C275 115,292 80,305 42 L310 0 Z`,
+           gyri: ['M228 60 C240 80,255 70,262 50', 'M230 125 C250 110,270 120,280 100'] },
+  fun:   { icon: '🎨', color: '#c56cf0', sym: [318, 138],
+           d: 'M310 0 L305 42 C292 80,275 115,255 140 C270 165,290 190,300 212 L400 260 L400 0 Z',
+           gyri: ['M315 70 C330 85,340 80,350 100', 'M290 165 C305 155,320 170,340 160'] },
+  learn: { icon: '📚', color: '#54a0ff', sym: [182, 190],
+           d: `M0 300 L0 260 L80 190 C130 172,165 162,195 155 ${S} C270 165,290 190,300 212 L300 300 Z`,
+           gyri: ['M110 195 C140 182,170 200,200 185', 'M150 213 C180 200,210 215,240 200'] },
+  life:  { icon: '🧭', color: '#1dd1a1', sym: [292, 240], cerebellum: true,
+           d: 'M245 222 C250 205,300 200,330 213 C346 222,344 250,322 260 C296 271,256 264,245 246 Z',
+           gyri: ['M255 228 C280 220,310 220,333 228', 'M252 240 C280 234,312 236,338 242', 'M258 252 C282 248,306 250,326 254'] }
 };
 
 const STAGES = {
-  raw:        { name: 'גולמי',        tree: '🌰', size: 18 },
-  discussing: { name: 'בתהליך',       tree: '🌱', size: 23 },
-  approved:   { name: 'אושר עקרונית', tree: '🌿', size: 28 },
-  ready:      { name: 'מוכן לאישור',  tree: '🌸', size: 32 },
-  beta:       { name: 'גרסת בטא',     tree: '🍎', size: 37 }
+  raw:        { name: 'גולמי',        tree: '🌰', size: 30 },
+  discussing: { name: 'בתהליך',       tree: '🌱', size: 40 },
+  approved:   { name: 'אושר עקרונית', tree: '🌿', size: 50 },
+  ready:      { name: 'מוכן לאישור',  tree: '🌸', size: 58 },
+  beta:       { name: 'גרסת בטא',     tree: '🍎', size: 66 }
 };
 
 // Neutral sample ideas: not real content.
@@ -196,101 +158,177 @@ const IDEAS = [
 ];
 const CHAINS = [ ['i3','i9'], ['i5','i10'], ['i1','i7'], ['i4','i2'], ['i3','i12'] ];
 
-const SLOTS = [[0,0],[-34,-14],[32,-12],[-26,24],[30,22],[0,-32],[0,30]];
-const LIFE_SLOTS = [[0,0],[-28,-4],[28,4],[0,-14]];
-const NS = 'http://www.w3.org/2000/svg';
-const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-
-// positions
-const pos = {};
-const used = {};
-IDEAS.filter(i => i.stage !== 'recycle').forEach(i => {
-  const r = REGIONS[i.region]; const n = used[i.region] = (used[i.region] || 0);
-  const s = (i.region === 'life' ? LIFE_SLOTS : SLOTS)[n % 7] || [0,0];
-  pos[i.id] = { x: r.c.x + s[0], y: r.c.y + s[1] };
-  used[i.region]++;
-});
-
-function draw(style) {
-  const pal = PALETTES[style];
-  const regions = document.getElementById('regions'); regions.innerHTML = '';
-  const marks = document.getElementById('marks'); marks.innerHTML = '';
-  for (const k in REGIONS) {
-    const r = REGIONS[k];
-    let shape;
-    if (r.shape === 'ellipse') shape = el('ellipse', { cx: 290, cy: 240, rx: 48, ry: 28 });
-    else { shape = el('polygon', { points: r.pts }); shape.setAttribute('clip-path', 'url(#cerebrumClip)'); }
-    shape.setAttribute('class', 'region'); shape.setAttribute('fill', pal[k]);
-    if (style !== 'c') { const g = el('g', { 'clip-path': r.shape === 'ellipse' ? '' : 'url(#cerebrumClip)' }); g.appendChild(shape); regions.appendChild(g); }
-    else regions.appendChild(shape);
-    const w = el('text', { x: r.c.x, y: r.c.y, class: 'watermark' }); w.textContent = r.icon; marks.appendChild(w);
-  }
-  document.getElementById('legend').innerHTML = Object.keys(REGIONS).map(k =>
-    `<span><i style="background:${pal[k]}"></i>${REGIONS[k].icon} ${REGIONS[k].name}</span>`).join('');
+/* ---------------- brain ---------------- */
+function drawBrain() {
+  const g = document.getElementById('lobes');
+  const order = ['build', 'self', 'fun', 'learn', 'life'];
+  order.forEach(k => {
+    const L = LOBES[k];
+    const has = IDEAS.some(i => i.region === k && i.stage !== 'recycle');
+    const lobe = el('g', { class: 'lobe' + (has ? '' : ' empty'), 'data-r': k }, g);
+    const clip = L.cerebellum ? {} : { 'clip-path': 'url(#cClip)' };
+    el('path', Object.assign({ class: 'fill', d: L.d, fill: L.color }, clip), lobe);
+    const gy = el('g', clip, lobe);
+    L.gyri.forEach(d => el('path', { class: 'gyri', d }, gy));
+    if (L.cerebellum) el('path', { d: L.d, fill: 'none', stroke: '#141b40', 'stroke-width': 4 }, lobe);
+    const t = el('text', { class: 'sym', x: L.sym[0], y: L.sym[1] }, lobe); t.textContent = L.icon;
+    lobe.addEventListener('click', () => enter(k));
+  });
+  // gaps between the pieces
+  const gaps = el('g', { 'clip-path': 'url(#cClip)' }, g);
+  ['M218 20 L218 28 ' + C, 'M60 196 L80 190 C130 172,165 162,195 155 ' + S, 'M308 30 L305 42 C292 80,275 115,255 140 C270 165,290 190,302 214']
+    .forEach(d => el('path', { class: 'gap', d }, gaps));
+  // put cerebellum on top so its gap shows
+  g.appendChild(g.querySelector('[data-r="life"]'));
 }
 
-function drawStatic() {
-  const chains = document.getElementById('chains');
-  CHAINS.forEach(([a,b]) => {
-    const p = pos[a], q = pos[b]; if (!p || !q) return;
-    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 - 18;
-    chains.appendChild(el('path', { class: 'chain', d: `M${p.x} ${p.y-4} Q${mx} ${my} ${q.x} ${q.y-4}` }));
-  });
-  const trees = document.getElementById('trees');
-  IDEAS.forEach((i, n) => {
-    const p = pos[i.id]; if (!p) return; const st = STAGES[i.stage];
-    const g = el('g', { class: 'tree', transform: `translate(${p.x},${p.y})` });
-    g.appendChild(el('circle', { r: 16, fill: 'transparent' }));
-    const sway = el('g', { class: 'sway' }); sway.style.animationDelay = (-n * 0.7) + 's';
-    const t = el('text', { 'text-anchor': 'middle', y: st.size * 0.35, 'font-size': st.size }); t.textContent = st.tree;
-    sway.appendChild(t); g.appendChild(sway);
-    const badge = el('text', { x: st.size * 0.45, y: -st.size * 0.35, 'font-size': 11, 'text-anchor': 'middle' }); badge.textContent = i.icon;
-    g.appendChild(badge);
+function stars() {
+  const box = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) { const s = document.createElement('div'); s.className = 'star';
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${-Math.random()*4}s`; box.appendChild(s); }
+}
+
+/* ---------------- worlds ---------------- */
+// Each world: a sky, a landscape and a few moving details. Ideas grow as trees on the ground.
+// The ideas' own icons float in the sky, so the world reflects what is inside it.
+const GROUND = [[110,560],[290,575],[200,640],[80,690],[320,700],[200,520]];
+
+const WORLDS = {
+  build(svg) {      // a building yard at sunset
+    sky(svg, '#ffcf8a', '#ff8f5a');
+    el('circle', { cx: 300, cy: 260, r: 60, fill: '#fff2c4', opacity: .8 }, svg);
+    const cr = el('g', { stroke: '#5b3a1e', 'stroke-width': 5, fill: 'none' }, svg);
+    el('path', { d: 'M70 470 L70 200 M40 200 L250 200 M70 200 L110 160 L70 160 M230 200 L230 290' }, cr);
+    el('rect', { x: 216, y: 290, width: 28, height: 18, fill: '#5b3a1e' }, svg);
+    gear(svg, 330, 400, 34, 'spin'); gear(svg, 285, 432, 20, 'spin fast rev');
+    hills(svg, '#e0894e', '#c96d38');
+    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#b85f2e' }, svg);
+  },
+  learn(svg) {      // a hill of books under a blue sky
+    sky(svg, '#bfe3ff', '#6fb3f2');
+    cloud(svg, 60, 140); cloud(svg, 240, 210, 20);
+    [[40,380,'#2e6bb8'],[90,350,'#e8a33c'],[300,360,'#7a52c7'],[345,395,'#d9534f']].forEach(([x,y,c]) => {
+      for (let j = 0; j < 4; j++) el('rect', { x: x - 2*j, y: y + j*24, width: 48 + 4*j, height: 22, rx: 3, fill: j % 2 ? '#ffffff' : c, opacity: .9 }, svg);
+    });
+    'אבגדה'.split('').forEach((ch, n) => { const t = el('text', { x: 120 + n*40, y: 470, 'font-size': 22, fill: '#2a4f80', class: 'rise' }, svg);
+      t.style.animationDelay = (-n * 1.8) + 's'; t.textContent = ch; });
+    hills(svg, '#6cc18a', '#4fa86f');
+    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#3f945c' }, svg);
+  },
+  self(svg) {       // a calm garden with a pond and a heart-beat sun
+    sky(svg, '#ffe3ec', '#f4a6c0');
+    const sun = el('g', { class: 'pulse' }, svg);
+    el('circle', { cx: 200, cy: 240, r: 58, fill: '#ff7a95', opacity: .85 }, sun);
+    el('circle', { cx: 200, cy: 240, r: 80, fill: '#ff7a95', opacity: .2 }, sun);
+    cloud(svg, 30, 120);
+    hills(svg, '#a8d8b0', '#86c495');
+    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#74b884' }, svg);
+    el('ellipse', { cx: 200, cy: 600, rx: 90, ry: 26, fill: '#8fd0e8' }, svg);
+    [0, 1.3, 2.6].forEach(d => { const r = el('ellipse', { cx: 200, cy: 600, rx: 70, ry: 18, fill: 'none', stroke: '#fff', 'stroke-width': 2, class: 'ripple' }, svg); r.style.animationDelay = d + 's'; });
+  },
+  fun(svg) {        // a small night carnival
+    sky(svg, '#3a2a7a', '#1d1645');
+    for (let i = 0; i < 25; i++) el('circle', { cx: Math.random()*400, cy: Math.random()*350, r: 1.3, fill: '#fff', opacity: .7 }, svg);
+    const w = el('g', { class: 'spin' }, svg);
+    el('circle', { cx: 270, cy: 330, r: 110, fill: 'none', stroke: '#ffd166', 'stroke-width': 4 }, w);
+    for (let a = 0; a < 8; a++) { const x = 270 + 110*Math.cos(a*Math.PI/4), y = 330 + 110*Math.sin(a*Math.PI/4);
+      el('line', { x1: 270, y1: 330, x2: x, y2: y, stroke: '#ffd166', 'stroke-width': 2 }, w);
+      el('circle', { cx: x, cy: y, r: 9, fill: ['#ef476f','#06d6a0','#118ab2','#ffd166'][a % 4] }, w); }
+    el('path', { d: 'M270 330 L220 480 M270 330 L320 480', stroke: '#ffd166', 'stroke-width': 5 }, svg);
+    [['#ef476f',60,300],['#06d6a0',100,340],['#118ab2',40,380]].forEach(([c,x,y],n) => { const b = el('g', { class: 'bob' }, svg); b.style.animationDelay = (-n*2) + 's';
+      el('ellipse', { cx: x, cy: y, rx: 18, ry: 22, fill: c }, b); el('path', { d: `M${x} ${y+22} q-6 30 4 60`, stroke: '#fff', fill: 'none', 'stroke-width': 1 }, b); });
+    hills(svg, '#4b3a8f', '#3a2c74');
+    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#32266a' }, svg);
+  },
+  life(svg) {       // a winding path through the hills
+    sky(svg, '#d4f3e6', '#8fd9c0');
+    cloud(svg, 50, 130); cloud(svg, 200, 190, 30);
+    const birds = el('g', { class: 'drift' }, svg);
+    [[0,150],[24,162],[44,146]].forEach(([x,y]) => el('path', { d: `M${x} ${y} q8 -8 16 0 q8 -8 16 0`, stroke: '#2f5d50', fill: 'none', 'stroke-width': 2 }, birds));
+    hills(svg, '#7cc9a0', '#5fb48a');
+    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#4e9f78' }, svg);
+    el('path', { d: 'M180 480 C120 540,300 580,200 640 C120 690,240 730,220 760', stroke: '#e9d8a6', 'stroke-width': 26, fill: 'none', 'stroke-linecap': 'round', opacity: .85 }, svg);
+    const comp = el('g', { class: 'spin' }, svg); const t = el('text', { x: 330, y: 300, 'font-size': 44, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, comp); t.textContent = '🧭';
+  }
+};
+
+function sky(svg, top, bottom) {
+  const id = 'g' + Math.random().toString(36).slice(2);
+  const d = el('defs', {}, svg); const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, d);
+  el('stop', { offset: 0, 'stop-color': top }, lg); el('stop', { offset: 1, 'stop-color': bottom }, lg);
+  el('rect', { x: 0, y: 0, width: 400, height: 760, fill: `url(#${id})` }, svg);
+}
+function hills(svg, back, front) {
+  el('path', { d: 'M0 470 C80 420,160 450,220 430 C290 410,350 440,400 420 L400 760 L0 760 Z', fill: back }, svg);
+  el('path', { d: 'M0 520 C90 490,170 510,250 495 C320 482,370 500,400 492 L400 760 L0 760 Z', fill: front }, svg);
+}
+function cloud(svg, x, y, delay = 0) {
+  const g = el('g', { class: 'drift', opacity: .9 }, svg); g.style.animationDelay = (-delay) + 's';
+  [[0,0,26],[24,-10,30],[52,0,24]].forEach(([dx,dy,r]) => el('circle', { cx: x+dx, cy: y+dy, r, fill: '#fff' }, g));
+}
+function gear(svg, cx, cy, r, cls) {
+  const g = el('g', { class: cls }, svg);
+  for (let a = 0; a < 8; a++) el('rect', { x: cx - 5, y: cy - r - 8, width: 10, height: 14, fill: '#5b3a1e', transform: `rotate(${a*45} ${cx} ${cy})` }, g);
+  el('circle', { cx, cy, r, fill: '#5b3a1e' }, g); el('circle', { cx, cy, r: r * .35, fill: '#ffcf8a' }, g);
+}
+
+function drawWorld(region) {
+  const svg = document.getElementById('worldSvg'); svg.innerHTML = '';
+  WORLDS[region](svg);
+  const ideas = IDEAS.filter(i => i.region === region && i.stage !== 'recycle');
+  const pos = {};
+  ideas.forEach((i, n) => pos[i.id] = GROUND[n % GROUND.length]);
+  ideas.forEach((i, n) => { const t = el('text', { x: 70 + ((n * 97) % 260), y: 90 + ((n * 53) % 120), 'font-size': 26, opacity: .55, class: 'bob' }, svg);
+    t.style.animationDelay = (-n * 1.5) + 's'; t.textContent = i.icon; });
+  CHAINS.forEach(([a, b]) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
+    el('path', { class: 'chain', d: `M${p[0]} ${p[1]-10} Q${(p[0]+q[0])/2} ${Math.min(p[1],q[1]) - 60} ${q[0]} ${q[1]-10}` }, svg); });
+  ideas.forEach((i, n) => {
+    const [x, y] = pos[i.id]; const st = STAGES[i.stage];
+    const g = el('g', { class: 'tree', transform: `translate(${x},${y})` }, svg);
+    el('ellipse', { cx: 0, cy: 4, rx: st.size * .45, ry: 6, fill: 'rgba(0,0,0,.18)' }, g);
+    el('rect', { x: -40, y: -st.size - 10, width: 80, height: st.size + 30, fill: 'transparent' }, g);
+    const sway = el('g', { class: 'sway' }, g); sway.style.animationDelay = (-n * .8) + 's';
+    const t = el('text', { 'text-anchor': 'middle', y: 0, 'font-size': st.size }, sway); t.textContent = st.tree;
     g.addEventListener('click', () => openCard(i));
-    trees.appendChild(g);
   });
+  document.getElementById('worldSym').textContent = LOBES[region].icon;
 }
 
-function background(style) {
-  const bg = document.getElementById('bg'); bg.innerHTML = '';
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  if (style === 'a') {
-    for (let i = 0; i < 70; i++) { const s = document.createElement('div'); s.className = 'star';
-      s.style.cssText = `left:${rnd(0,100)}%;top:${rnd(0,100)}%;animation-delay:${rnd(-4,0)}s;transform:scale(${rnd(.6,1.6)})`; bg.appendChild(s); }
-    for (let i = 0; i < 9; i++) { const f = document.createElement('div'); f.className = 'fly';
-      f.style.cssText = `left:${rnd(5,95)}%;top:${rnd(10,90)}%;--dx:${rnd(-80,80)}px;--dy:${rnd(-80,80)}px;animation-duration:${rnd(12,24)}s;animation-delay:${rnd(-20,0)}s`; bg.appendChild(f); }
-  } else if (style === 'b') {
-    for (let i = 0; i < 5; i++) { const c = document.createElement('div'); c.className = 'cloud';
-      const w = rnd(120, 260); c.style.cssText = `width:${w}px;height:${w*0.45}px;top:${rnd(0,90)}%;animation-duration:${rnd(50,90)}s;animation-delay:${rnd(-90,0)}s`; bg.appendChild(c); }
-  } else {
-    const w = document.createElement('div'); w.className = 'waves'; bg.appendChild(w);
-    const c = document.createElement('div'); c.className = 'compass'; c.textContent = '🧭'; bg.appendChild(c);
-  }
+/* ---------------- navigation ---------------- */
+function enter(region) {
+  const svg = document.getElementById('brainSvg');
+  const [sx, sy] = LOBES[region].sym;
+  svg.style.transformOrigin = `${(sx - 40) / 320 * 100}% ${(sy - 20) / 290 * 100}%`;
+  svg.style.transform = 'scale(4)';
+  drawWorld(region);
+  document.body.classList.add('zoomed');
+  history.pushState({ region }, '');
 }
-
-function setStyle(s) {
-  document.body.className = s;
-  document.querySelectorAll('#top button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
-  draw(s); background(s);
+function leave() {
+  document.body.classList.remove('zoomed', 'card-open');
+  document.getElementById('brainSvg').style.transform = 'scale(1)';
 }
+document.getElementById('back').addEventListener('click', () => history.back());
+window.addEventListener('popstate', () => {
+  if (document.body.classList.contains('card-open')) { document.body.classList.remove('card-open'); return; }
+  leave();
+});
 
 function openCard(i) {
   const st = STAGES[i.stage];
   document.getElementById('cIcon').textContent = i.icon;
   document.getElementById('cName').textContent = i.name;
-  const chip = document.getElementById('cStage');
-  chip.textContent = st.tree + ' ' + st.name;
-  chip.style.background = PALETTES[document.body.className][i.region] + '55';
+  document.getElementById('cStage').textContent = st.tree + ' ' + st.name;
   document.getElementById('cGoal').textContent = i.goal;
   document.getElementById('cDesc').textContent = i.description;
   document.getElementById('cMissing').textContent = i.missing;
   document.body.classList.add('card-open');
+  history.pushState({ card: i.id }, '');
 }
-document.getElementById('shade').addEventListener('click', () => document.body.classList.remove('card-open'));
-document.querySelectorAll('#top button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.s)));
+document.getElementById('shade').addEventListener('click', () => history.back());
 
-drawStatic();
-setStyle('a');
+stars();
+drawBrain();
 </script>
 </body>
 </html>

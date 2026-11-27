@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14101f">
+<title>Second Brain</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<script src="store.js"></script>
+<style>
+  :root { --bg:#14101f; --fg:#f1ecff; --muted:#9a90b8; --red:#ff3b4e; --card:#241b38; --amber:#ffb020; --green:#1fbf6a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); overflow:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); gap:12px; }
+
+  /* top bar: small, rarely used buttons */
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .small { width:56px; height:56px; border-radius:16px; border:none; background:var(--card);
+    color:var(--fg); font-size:26px; position:relative; }
+  .small:disabled { opacity:.3; }
+  .small.locked { opacity:.45; }
+  .small.locked i { position:absolute; bottom:2px; left:4px; font-size:14px; font-style:normal; }
+  .clock { text-align:center; }
+  #timer { font-size:44px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  #status { font-size:14px; color:var(--muted); min-height:18px; }
+  #ver { font-size:10px; color:#6a6088; }
+
+  /* the two huge buttons fill the rest of the screen */
+  .big { flex:1; border:none; border-radius:28px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:10px; font-size:22px; font-weight:600; color:#fff; }
+  .big:active { transform:scale(.98); filter:brightness(1.15); }
+  .big:disabled { opacity:.3; }
+  #pauseBtn { background:var(--card); }
+  #pauseBtn.paused { background:var(--amber); color:#1b1300; }
+  #pauseBtn .icon { font-size:96px; line-height:1; }
+  #mainBtn { background:var(--red); }
+  #mainIcon { width:96px; height:96px; background:#fff; border-radius:14px; transition:border-radius .2s; }
+  #mainBtn.idle { background:var(--green); }              /* green = start a new recording */
+  #mainBtn.idle #mainIcon { border-radius:50%; }
+
+  #dot { width:14px; height:14px; border-radius:50%; background:var(--red); display:inline-block;
+    margin-inline-end:8px; vertical-align:middle; animation:pulse 1.2s infinite; }
+  #dot.off { background:#555; animation:none; }
+  @keyframes pulse { 50% { opacity:.2; } }
+
+  /* shown after save when the app can't close itself (e.g. opened in a normal browser tab) */
+  #saved { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+    align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px; }
+  #saved .check { font-size:96px; color:var(--green); line-height:1; }
+  #saved h2 { margin:0; font-weight:600; }
+  #saved p { margin:0; color:var(--muted); font-size:14px; }
+  #saved .spin { font-size:72px; animation:spin 1.4s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #pending { font-size:12px; color:var(--amber); min-height:14px; }
+
+  /* one-time setup screen: open the app with #setup */
+  #setup { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+    gap:14px; padding:24px; overflow:auto; }
+  #setup h2 { margin:0; }
+  #setup label { font-size:14px; color:var(--muted); display:flex; flex-direction:column; gap:6px; }
+  #setup input { padding:14px; border-radius:12px; border:1px solid #3a2f55; background:var(--card);
+    color:var(--fg); font-size:15px; direction:ltr; user-select:text; }
+  #setup button { padding:16px; border-radius:14px; border:none; font-size:17px; background:var(--green); color:#04210f; font-weight:600; }
+  #setup #testOut { font-size:13px; color:var(--muted); white-space:pre-wrap; direction:ltr; text-align:left; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="small" id="trashBtn" title="מחיקת ההקלטה" disabled>🗑</button>
+    <div class="clock">
+      <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
+      <div id="status">פותח מיקרופון…</div>
+      <div id="pending"></div>
+      <div id="ver">v7</div>
+    </div>
+    <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
+  </div>
+
+  <button class="big" id="pauseBtn" disabled><span class="icon" id="pauseIcon">⏸</span><span id="pauseLabel">השהיה</span></button>
+  <button class="big" id="mainBtn"><span id="mainIcon"></span><span id="mainLabel">סיום ושמירה</span></button>
+
+  <div id="saved">
+    <div class="check" id="savedIcon">✓</div>
+    <h2 id="savedTitle">נשמרה</h2>
+    <p id="savedNote"></p>
+  </div>
+
+  <div id="setup">
+    <h2>חיבור לדרייב (פעם אחת)</h2>
+    <label>כתובת ה-Web App של Apps Script
+      <input id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    </label>
+    <label>הסיסמה (SECRET) מ-Script properties
+      <input id="cfgSecret" autocomplete="off">
+    </label>
+    <button id="cfgSave">שמירה ובדיקה</button>
+    <div id="testOut"></div>
+  </div>
+
+<script>
+// Second Brain capture app (milestone 2).
+// - Opens straight into recording. Two huge buttons (pause/resume, stop) for use while driving.
+// - Save: convert to 16 kHz mono WAV (a format Gemini accepts), put it in the IndexedDB
+//   queue, upload to the Apps Script backend, then close the app. If offline, the queue
+//   is sent later (background sync, or the next time the app opens).
+// - Discard: the screen stays and the red button becomes a green ● "new recording".
+// - One-time setup screen: open the app with #setup.
+// - Only two small sounds: start and end.
+// - Screen kept awake while recording; Bluetooth / headset media buttons:
+//   play/pause = pause/resume, next = stop & save.
+const $ = id => document.getElementById(id);
+const log = msg => console.log('[rec]', msg);
+
+let stream, recorder, chunks = [], wakeLock = null, silent = null, startedAt = null;
+let state = 'idle';            // idle | recording | paused
+let elapsed = 0, tickStart = 0, timerId, discard = false, busy = false;
+
+function fmt(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function tick() { $('timer').textContent = fmt(elapsed + (state === 'recording' ? Date.now() - tickStart : 0)); }
+function setStatus(s) { $('status').textContent = s; }
+function buzz(p) { if (navigator.vibrate) navigator.vibrate(p); }
+const active = () => state === 'recording' || state === 'paused';
+
+function render(note) {
+  $('pauseBtn').disabled = $('trashBtn').disabled = !active();
+  const paused = state === 'paused';
+  $('pauseBtn').classList.toggle('paused', paused);
+  $('pauseIcon').textContent = paused ? '▶' : '⏸';
+  $('pauseLabel').textContent = paused ? 'המשך' : 'השהיה';
+  $('mainBtn').classList.toggle('idle', !active());
+  $('mainLabel').textContent = active() ? 'סיום ושמירה' : 'הקלטה חדשה';
+  $('dot').classList.toggle('off', state !== 'recording');
+  setStatus(note ?? (state === 'recording' ? 'מקליט' : paused ? 'מושהה' : ''));
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state === 'recording' ? 'playing' : 'paused';
+}
+
+// ---- sounds: a small WAV built in code, played through an <audio> element ----
+function wavUrl(segments) {   // [frequencyHz, ms] segments, 0 Hz = silence
+  const rate = 16000, total = segments.reduce((s, [, ms]) => s + Math.round(rate * ms / 1000), 0);
+  const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, total * 2, true);
+  let i = 0;
+  for (const [f, ms] of segments) {
+    const n = Math.round(rate * ms / 1000);
+    for (let k = 0; k < n; k++, i++) {
+      const fade = Math.min(1, k / 200, (n - k) / 400);   // soft edges
+      v.setInt16(44 + i * 2, f ? Math.sin(2 * Math.PI * f * k / rate) * 7000 * fade : 0, true);
+    }
+  }
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+const SOUNDS = { start: wavUrl([[880, 140]]), end: wavUrl([[660, 160]]) };
+function sound(name) {
+  return new Promise(res => {
+    const a = new Audio(SOUNDS[name]);
+    a.onended = res; a.onerror = res;
+    a.play().catch(e => { log('sound blocked: ' + e.name); res(); });
+    setTimeout(res, 600);
+  });
+}
+
+// ---- screen stays on while recording ----
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock.request('screen'); }
+  catch (e) { log('wake lock failed: ' + e.message); }
+}
+function releaseAwake() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && active() && !wakeLock) keepAwake();
+});
+
+// ---- Bluetooth / headset buttons via Media Session (needs a silent track playing) ----
+async function startMediaButtons() {
+  if (!('mediaSession' in navigator)) return;
+  if (!silent) { silent = new Audio(wavUrl([[0, 2000]])); silent.loop = true; }
+  try { await silent.play(); } catch (e) { log('silent audio blocked until first tap'); return; }
+  navigator.mediaSession.metadata = new MediaMetadata({ title: 'Second Brain – מקליט', artist: '⏯ השהיה/המשך · ⏭ סיום ושמירה' });
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('pause', () => { if (state === 'recording') togglePause(); });
+  h('play', () => { if (state === 'paused') togglePause(); });
+  h('nexttrack', () => stopAndSave());
+  h('stop', () => stopAndSave());
+  render();
+}
+document.addEventListener('pointerdown', () => { if (silent && silent.paused && active()) startMediaButtons(); }, true);
+
+// ---- recording ----
+async function startRecording() {
+  if (busy || active()) return;
+  busy = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    busy = false;
+    render('אין גישה למיקרופון – לחץ "הקלטה חדשה"');
+    log('getUserMedia failed: ' + e.name + ' ' + e.message);
+    return;
+  }
+  const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
+    .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+  recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = onRecorderStop;
+  buzz(120);
+  await sound('start');          // tone before recording starts, so it isn't captured
+  recorder.start(1000);
+  state = 'recording'; elapsed = 0; tickStart = Date.now(); startedAt = new Date().toISOString(); busy = false;
+  clearInterval(timerId); timerId = setInterval(tick, 250);
+  render(); tick();
+  keepAwake();
+  startMediaButtons();
+}
+
+function togglePause() {
+  if (state === 'recording') {
+    recorder.pause(); elapsed += Date.now() - tickStart; state = 'paused'; buzz([60, 80, 60]);
+  } else if (state === 'paused') {
+    recorder.resume(); tickStart = Date.now(); state = 'recording'; buzz(120);
+  }
+  render(); tick();
+}
+
+function stopAndSave() { if (active()) { discard = false; finish(); } }
+function trash() { if (active()) { discard = true; finish(); } }
+function finish() {
+  if (state === 'recording') elapsed += Date.now() - tickStart;
+  state = 'idle'; clearInterval(timerId); tick();
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  stream && stream.getTracks().forEach(t => t.stop());
+  if (silent) silent.pause();
+  releaseAwake();
+  buzz([60, 60, 200]);
+  sound('end');
+  render(discard ? '🗑 נמחקה' : '');
+}
+
+// Decode whatever MediaRecorder produced and re-encode as 16 kHz mono 16-bit WAV.
+// Gemini resamples to 16 kHz anyway, so nothing is lost; 5 minutes ≈ 9.6 MB.
+async function toWav16k(blob) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+  ctx.close();
+  const rate = 16000, len = Math.ceil(decoded.duration * rate);
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+function showSaved(icon, title, note) {
+  $('savedIcon').className = icon === 'spin' ? 'spin' : 'check';
+  $('savedIcon').textContent = icon === 'spin' ? '⏳' : icon;
+  $('savedTitle').textContent = title;
+  $('savedNote').textContent = note || '';
+  $('saved').style.display = 'flex';
+}
+
+function closeApp() {
+  window.close();   // works when launched from the home-screen icon (installed PWA)
+  setTimeout(() => showSaved('✓', $('savedTitle').textContent, 'אפשר לסגור את האפליקציה'), 400);
+}
+
+// After save the app ends; no new recording from here (only after a discard).
+async function onRecorderStop() {
+  if (discard) { chunks = []; return; }
+  const raw = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+  showSaved('spin', `נשמרה · ${fmt(elapsed)}`, 'מכין להעלאה…');
+  let blob = raw;
+  try { blob = await toWav16k(raw); } catch (e) { log('wav conversion failed, sending original: ' + e.message); }
+  // Queue first: from here the recording survives even if the app is closed.
+  await queueAdd({ id: crypto.randomUUID(), recordedAt: startedAt, durationMs: elapsed, blob });
+  try { await (await navigator.serviceWorker?.ready)?.sync?.register('upload'); } catch (e) { log('background sync unavailable'); }
+  showSaved('spin', `נשמרה · ${fmt(elapsed)}`, 'מעלה לדרייב…');
+  const r = await flushQueue();
+  if (!r.left) {
+    showSaved('✓', `עלתה לדרייב · ${fmt(elapsed)}`);
+    buzz(80);
+  } else if (r.error === 'not-configured') {
+    showSaved('📱', 'נשמרה בטלפון', 'הדרייב עוד לא מחובר (פתח את האפליקציה עם ‎#setup). ההקלטה תעלה אחרי החיבור.');
+    return;   // stay open so the message can be read
+  } else {
+    showSaved('📱', 'נשמרה בטלפון', 'תעלה לבד כשיהיה אינטרנט');
+  }
+  setTimeout(closeApp, 1200);
+}
+
+async function refreshPending() {
+  const n = (await queueAll()).length;
+  $('pending').textContent = n ? `⬆ ${n} ממתינות להעלאה` : '';
+}
+
+// ---- one-time setup (#setup) ----
+async function openSetup() {
+  if (active()) trash();
+  const cfg = (await kvGet('config')) || {};
+  $('cfgUrl').value = cfg.url || '';
+  $('cfgSecret').value = cfg.secret || '';
+  $('setup').style.display = 'flex';
+}
+$('cfgSave').onclick = async () => {
+  const url = $('cfgUrl').value.trim(), secret = $('cfgSecret').value.trim();
+  await kvSet('config', { url, secret });
+  $('testOut').textContent = 'בודק…';
+  try {
+    const out = await (await fetch(url)).json();
+    if (!out.ok) throw new Error(JSON.stringify(out));
+    const r = await flushQueue();
+    $('testOut').textContent = `✓ מחובר. הועלו ${r.sent} הקלטות ממתינות${r.error ? '\n' + r.error : ''}`;
+    refreshPending();
+  } catch (e) { $('testOut').textContent = '✗ ' + e.message; }
+};
+
+$('pauseBtn').onclick = togglePause;
+$('mainBtn').onclick = () => active() ? stopAndSave() : startRecording();
+$('trashBtn').onclick = trash;
+$('brainBtn').onclick = () => { buzz(40); const p = $('status').textContent; setStatus('🔒 ייפתח באבן 4'); setTimeout(() => setStatus(p), 1800); };
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => log('sw: ' + e.message));
+render();
+window.addEventListener('hashchange', () => { if (location.hash === '#setup') openSetup(); });
+if (location.hash === '#setup') {
+  openSetup();
+} else {
+  startRecording();
+  // Send anything left from earlier (offline) recordings, quietly in the background.
+  refreshPending();
+  flushQueue().then(refreshPending).catch(() => {});
+}
+</script>
+</body>
+</html>

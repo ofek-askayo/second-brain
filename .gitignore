@@ -6,3 +6,4 @@ notes/
 data/
 *.local.*
 .env
+.claude/

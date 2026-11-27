@@ -1,6 +1,6 @@
 // Service worker: offline app shell + background upload of queued recordings.
 importScripts('store.js');
-const CACHE = 'sb-v10';
+const CACHE = 'sb-v11';
 const SHELL = ['./', 'index.html', 'world.html', 'store.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

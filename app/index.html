@@ -71,7 +71,7 @@
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
       <div id="pending"></div>
-      <div id="ver">v10</div>
+      <div id="ver">v11</div>
     </div>
     <button class="small" id="brainBtn" title="עולם הרעיונות">🧠</button>
   </div>
@@ -340,13 +340,27 @@ $('brainBtn').onclick = () => {
   location.href = 'world.html';
 };
 
+// Record by itself only when the app is opened from zero, not when coming back from the idea world.
+function freshOpen() {
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav && (nav.type === 'back_forward' || nav.type === 'reload')) return false;
+  return !/[?&]idle/.test(location.search) && !/world\.html/.test(document.referrer);
+}
+// A page restored from the back/forward cache keeps its old state: make sure it is idle.
+window.addEventListener('pageshow', e => { if (e.persisted && !active()) render(''); });
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => log('sw: ' + e.message));
 render();
 window.addEventListener('hashchange', () => { if (location.hash === '#setup') openSetup(); });
 if (location.hash === '#setup') {
   openSetup();
-} else {
+} else if (freshOpen()) {
   startRecording();
+  refreshPending();
+  flushQueue().then(refreshPending).catch(() => {});
+} else {
+  // Back from the idea world: wait for the green button.
+  render('');
   // Send anything left from earlier (offline) recordings, quietly in the background.
   refreshPending();
   flushQueue().then(refreshPending).catch(() => {});

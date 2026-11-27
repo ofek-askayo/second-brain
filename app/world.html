@@ -113,7 +113,7 @@
 
 <div id="note"></div>
 <button id="rec" aria-label="הקלטה חדשה">🎙️</button>
-<div id="ver">v10</div>
+<div id="ver">v11</div>
 
 <script>
 const NS = 'http://www.w3.org/2000/svg';
@@ -404,7 +404,7 @@ document.getElementById('shade').addEventListener('click', () => history.back())
 
 stars();
 drawBrain();
-document.getElementById('rec').addEventListener('click', () => location.href = './');
+document.getElementById('rec').addEventListener('click', () => location.href = './?idle');
 const note = s => document.getElementById('note').textContent = s;
 // Show the last copy at once (works offline), then ask the backend for a fresh one.
 (async () => {

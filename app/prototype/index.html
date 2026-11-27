@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#14101f">
 <title>Second Brain – הקלטה</title>
 <style>
-  :root { --bg:#14101f; --fg:#f1ecff; --muted:#9a90b8; --red:#ff3b4e; --card:#241b38; --amber:#ffb020; }
+  :root { --bg:#14101f; --fg:#f1ecff; --muted:#9a90b8; --red:#ff3b4e; --card:#241b38; --amber:#ffb020; --green:#1fbf6a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); overflow:hidden;
     font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
@@ -35,7 +35,8 @@
   #pauseBtn .icon { font-size:96px; line-height:1; }
   #mainBtn { background:var(--red); }
   #mainIcon { width:96px; height:96px; background:#fff; border-radius:14px; transition:border-radius .2s; }
-  #mainBtn.idle #mainIcon { border-radius:50%; }          /* ● = start a new recording */
+  #mainBtn.idle { background:var(--green); }              /* green = start a new recording */
+  #mainBtn.idle #mainIcon { border-radius:50%; }
 
   #dot { width:14px; height:14px; border-radius:50%; background:var(--red); display:inline-block;
     margin-inline-end:8px; vertical-align:middle; animation:pulse 1.2s infinite; }
@@ -50,7 +51,7 @@
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
       <a id="download" download>⬇ הורדת ההקלטה האחרונה</a>
-      <div id="ver">v4</div>
+      <div id="ver">v5</div>
     </div>
     <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
   </div>

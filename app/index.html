@@ -20,8 +20,6 @@
   .small { width:56px; height:56px; border-radius:16px; border:none; background:var(--card);
     color:var(--fg); font-size:26px; position:relative; }
   .small:disabled { opacity:.3; }
-  .small.locked { opacity:.45; }
-  .small.locked i { position:absolute; bottom:2px; left:4px; font-size:14px; font-style:normal; }
   .clock { text-align:center; }
   #timer { font-size:44px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
   #status { font-size:14px; color:var(--muted); min-height:18px; }
@@ -73,9 +71,9 @@
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
       <div id="pending"></div>
-      <div id="ver">v9</div>
+      <div id="ver">v10</div>
     </div>
-    <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
+    <button class="small" id="brainBtn" title="עולם הרעיונות">🧠</button>
   </div>
 
   <button class="big" id="pauseBtn" disabled><span class="icon" id="pauseIcon">⏸</span><span id="pauseLabel">השהיה</span></button>
@@ -333,7 +331,14 @@ $('cfgSave').onclick = async () => {
 $('pauseBtn').onclick = togglePause;
 $('mainBtn').onclick = () => active() ? stopAndSave() : startRecording();
 $('trashBtn').onclick = trash;
-$('brainBtn').onclick = () => { buzz(40); const p = $('status').textContent; setStatus('🔒 ייפתח באבן 4'); setTimeout(() => setStatus(p), 1800); };
+// The brain opens the idea world. The open recording is dropped; if it is longer than a few seconds, ask first.
+$('brainBtn').onclick = () => {
+  buzz(40);
+  const ms = elapsed + (state === 'recording' ? Date.now() - tickStart : 0);
+  if (active() && ms > 3000 && !confirm('ההקלטה הפתוחה תימחק. לעבור לעולם הרעיונות?')) return;
+  if (active()) { discard = true; finish(); }
+  location.href = 'world.html';
+};
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => log('sw: ' + e.message));
 render();

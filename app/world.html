@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>עולם הרעיונות</title>
+<meta name="theme-color" content="#0d1330">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<script src="store.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", Arial, sans-serif; }
+  body { background: radial-gradient(ellipse at 50% 35%, #1c2656 0%, #0d1330 70%); color: #eef0ff; }
+  #ver { position: fixed; bottom: 6px; left: 8px; font-size: 11px; opacity: .45; z-index: 20; }
+
+  /* ---------- brain screen ---------- */
+  #brainView { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px 6px; transition: opacity .55s ease; }
+  #brainSvg { width: min(100%, 560px); height: auto; transition: transform .7s cubic-bezier(.6,0,.3,1); overflow: visible; }
+  body.zoomed #brainView { opacity: 0; pointer-events: none; }
+  .star { position: fixed; width: 2px; height: 2px; background: #fff; border-radius: 50%; animation: twinkle 4s ease-in-out infinite; pointer-events: none; }
+  @keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .85; } }
+  .lobe { cursor: pointer; }
+  .lobe .fill { opacity: .92; }
+  .lobe.empty .fill { opacity: .38; }
+  .lobe .gyri { fill: none; stroke: rgba(0,0,0,.2); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+  .lobe .sym { font-size: 30px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .lobe.empty .sym { opacity: .45; }
+  .lobe:not(.empty) .sym { animation: breathe 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  .gap { fill: none; stroke: #141b40; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+
+  /* ---------- world screen ---------- */
+  #worldView { position: fixed; inset: 0; opacity: 0; pointer-events: none; transform: scale(.85); transition: opacity .55s ease .25s, transform .7s ease .2s; }
+  body.zoomed #worldView { opacity: 1; pointer-events: auto; transform: scale(1); }
+  #worldSvg { width: 100%; height: 100%; display: block; }
+  #back { position: fixed; top: 14px; right: 14px; z-index: 10; width: 46px; height: 46px; border-radius: 50%; border: 0;
+          background: rgba(255,255,255,.85); font-size: 22px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  #worldSym { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 30px; z-index: 10; }
+
+  .idea { cursor: pointer; }
+  .tag rect { fill: rgba(255,253,245,.9); }
+  .tag text { font-size: 9.5px; fill: #3a3226; text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+  .sym2 { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .tag { pointer-events: none; }
+  .myc { fill: none; stroke: #ffe9a8; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 2 6; animation: flow 3s linear infinite; filter: drop-shadow(0 0 2.5px #ffd76a); }
+  .mycBase { fill: none; stroke: rgba(255,233,168,.22); stroke-width: 1; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+
+  .bob { animation: bob 6s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .drift { animation: drift 90s linear infinite; }
+  @keyframes drift { from { transform: translateX(-220px); } to { transform: translateX(620px); } }
+  .trot { animation: trot 28s linear infinite; }
+  @keyframes trot { 0% { transform: translateX(480px); } 100% { transform: translateX(-120px); } }
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 7s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+  .grass { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
+
+  #note { position: fixed; top: 18px; inset-inline: 70px; text-align: center; font-size: 13px; color: #b9bfe6; z-index: 5; transition: opacity .3s; }
+  body.zoomed #note { opacity: 0; }
+  #rec { position: fixed; top: 14px; right: 14px; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0;
+         background: rgba(255,255,255,.12); font-size: 22px; cursor: pointer; }
+  body.zoomed #rec { display: none; }
+
+  /* ---------- card ---------- */
+  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #card { position: fixed; inset-inline: 0; bottom: 0; z-index: 31; margin: 0 auto; max-width: 520px; padding: 20px 22px 28px;
+          border-radius: 22px 22px 0 0; transform: translateY(110%); transition: transform .3s ease; background: #fffdf7; color: #33302b;
+          box-shadow: 0 -6px 30px rgba(0,0,0,.25); }
+  body.card-open #shade { opacity: 1; pointer-events: auto; }
+  body.card-open #card { transform: translateY(0); }
+  #card .head { display: flex; align-items: center; gap: 12px; }
+  #card .icon { font-size: 40px; }
+  #card h2 { margin: 0; font-size: 22px; }
+  #card .chip { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; background: #eee6d6; }
+  #card dt { font-size: 12px; opacity: .6; margin-top: 12px; }
+  #card dd { margin: 2px 0 0; font-size: 15px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+
+<div id="brainView">
+  <svg id="brainSvg" viewBox="40 20 320 290" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="cerebrum" d="M60 170 C40 120,70 60,130 50 C160 25,220 25,250 40 C300 35,350 70,355 120 C370 160,345 200,310 205 C290 225,250 225,230 215 C200 230,150 225,130 210 C90 215,60 200,60 170 Z"/>
+      <clipPath id="cClip"><use href="#cerebrum"/></clipPath>
+    </defs>
+    <path d="M232 214 C237 248,234 274,226 302 L252 302 C256 274,258 248,262 216 Z" fill="#59607f"/>
+    <g id="lobes"></g>
+  </svg>
+</div>
+
+<div id="worldView">
+  <svg id="worldSvg" viewBox="0 0 400 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"></svg>
+  <button id="back" aria-label="חזרה למוח">🧠</button>
+  <div id="worldSym"></div>
+</div>
+
+<div id="shade"></div>
+<div id="card" role="dialog" aria-modal="true">
+  <div class="head">
+    <div class="icon" id="cIcon"></div>
+    <div><h2 id="cName"></h2><span class="chip" id="cStage"></span></div>
+  </div>
+  <dl>
+    <dt>מטרה</dt><dd id="cGoal"></dd>
+    <dt>תיאור</dt><dd id="cDesc"></dd>
+    <dt>מה חסר</dt><dd id="cMissing"></dd>
+  </dl>
+</div>
+
+<div id="note"></div>
+<button id="rec" aria-label="הקלטה חדשה">🎙️</button>
+<div id="ver">v10</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const txt = (parent, s, attrs) => { const t = el('text', attrs, parent); t.textContent = s; return t; };
+
+// Brain faces left: frontal = build, parietal = self, occipital = fun, temporal = learn, cerebellum = life.
+const C = 'C212 70,206 110,195 155';
+const S = 'C215 150,235 145,255 140';
+const LOBES = {
+  build: { icon: '🛠️', color: '#ff9f43', sky: ['#fff3e3', '#ffd0a3'], sym: [118, 112],
+           d: `M0 0 L218 0 L218 28 ${C} C165 162,130 172,80 190 L0 260 Z`,
+           gyri: ['M80 100 C100 80,130 90,145 62', 'M95 150 C120 132,140 155,170 128', 'M150 95 C165 80,180 90,195 70'] },
+  self:  { icon: '🫀', color: '#ff6b81', sky: ['#fff0f4', '#ffc8d5'], sym: [256, 88],
+           d: `M218 0 L218 28 ${C} ${S} C275 115,292 80,305 42 L310 0 Z`,
+           gyri: ['M228 60 C240 80,255 70,262 50', 'M230 125 C250 110,270 120,280 100'] },
+  fun:   { icon: '🎨', color: '#c56cf0', sky: ['#f6eeff', '#d9c2ff'], sym: [318, 138],
+           d: 'M310 0 L305 42 C292 80,275 115,255 140 C270 165,290 190,300 212 L400 260 L400 0 Z',
+           gyri: ['M315 70 C330 85,340 80,350 100', 'M290 165 C305 155,320 170,340 160'] },
+  learn: { icon: '📚', color: '#54a0ff', sky: ['#eaf5ff', '#b6d9ff'], sym: [182, 190],
+           d: `M0 300 L0 260 L80 190 C130 172,165 162,195 155 ${S} C270 165,290 190,300 212 L300 300 Z`,
+           gyri: ['M110 195 C140 182,170 200,200 185', 'M150 213 C180 200,210 215,240 200'] },
+  life:  { icon: '🧭', color: '#1dd1a1', sky: ['#e9fff6', '#b3eed6'], sym: [292, 240], cerebellum: true,
+           d: 'M245 222 C250 205,300 200,330 213 C346 222,344 250,322 260 C296 271,256 264,245 246 Z',
+           gyri: ['M255 228 C280 220,310 220,333 228', 'M252 240 C280 234,312 236,338 242', 'M258 252 C282 248,306 250,326 254'] }
+};
+
+const STAGE_ORDER = ['raw', 'discussing', 'approved', 'ready', 'beta'];
+const STAGES = {
+  raw:        { name: 'גולמי',        mark: '🌰' },
+  discussing: { name: 'בתהליך',       mark: '🌱' },
+  approved:   { name: 'אושר עקרונית', mark: '🌿' },
+  ready:      { name: 'מוכן לאישור',  mark: '🌳' },
+  beta:       { name: 'גרסת בטא',     mark: '🍎' }
+};
+
+// Filled from ideas.json (05_System in Drive), through the Apps Script backend.
+let IDEAS = [], CHAINS = [], byId = {};
+function useData(data) {
+  IDEAS = (data.ideas || []).filter(i => LOBES[i.region] && STAGES[i.stage]);
+  byId = Object.fromEntries(IDEAS.map(i => [i.id, i]));
+  const seen = new Set();
+  CHAINS = [];
+  IDEAS.forEach(i => (i.chains || []).forEach(c => {
+    const key = [i.id, c.to].sort().join('|');
+    if (byId[c.to] && !seen.has(key)) { seen.add(key); CHAINS.push([i.id, c.to]); }
+  }));
+  drawBrain();
+  if (current && document.body.classList.contains('zoomed')) drawWorld(current);
+}
+
+/* ---------------- brain ---------------- */
+function drawBrain() {
+  const g = document.getElementById('lobes');
+  g.innerHTML = '';
+  ['build', 'self', 'fun', 'learn', 'life'].forEach(k => {
+    const L = LOBES[k];
+    const has = IDEAS.some(i => i.region === k && i.stage !== 'recycle');
+    const lobe = el('g', { class: 'lobe' + (has ? '' : ' empty'), 'data-r': k }, g);
+    const clip = L.cerebellum ? {} : { 'clip-path': 'url(#cClip)' };
+    el('path', Object.assign({ class: 'fill', d: L.d, fill: L.color }, clip), lobe);
+    const gy = el('g', clip, lobe);
+    L.gyri.forEach(d => el('path', { class: 'gyri', d }, gy));
+    if (L.cerebellum) el('path', { d: L.d, fill: 'none', stroke: '#141b40', 'stroke-width': 4 }, lobe);
+    txt(lobe, L.icon, { class: 'sym', x: L.sym[0], y: L.sym[1] });
+    lobe.addEventListener('click', () => enter(k));
+  });
+  const gaps = el('g', { 'clip-path': 'url(#cClip)' }, g);
+  ['M218 20 L218 28 ' + C, 'M60 196 L80 190 C130 172,165 162,195 155 ' + S, 'M308 30 L305 42 C292 80,275 115,255 140 C270 165,290 190,302 214']
+    .forEach(d => el('path', { class: 'gap', d }, gaps));
+  g.appendChild(g.querySelector('[data-r="life"]'));
+}
+function stars() {
+  const box = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) { const s = document.createElement('div'); s.className = 'star';
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${-Math.random()*4}s`; box.appendChild(s); }
+}
+
+/* ---------------- the world: a forest ---------------- */
+// Above ground: one tree per idea, bigger as it matures, with the idea's symbol and name in its crown.
+// Below ground: raw ideas wait as seeds. Linked ideas are joined by glowing threads through the soil.
+const GROUND_Y = 470;
+const TREE = { discussing: { h: 58, r: 24 }, approved: { h: 78, r: 28 }, ready: { h: 104, r: 33 }, beta: { h: 132, r: 38 } };
+let uid = 0;
+const newId = p => p + (++uid);
+function grad(defs, type, stops, attrs = {}) {
+  const id = newId('gr');
+  const g = el(type === 'r' ? 'radialGradient' : 'linearGradient', Object.assign({ id }, type === 'r' ? {} : { x1: 0, y1: 0, x2: 0, y2: 1 }, attrs), defs);
+  stops.forEach(([o, c, op]) => el('stop', Object.assign({ offset: o, 'stop-color': c }, op != null ? { 'stop-opacity': op } : {}), g));
+  return `url(#${id})`;
+}
+function spread(n, from, to) { return Array.from({ length: n }, (_, j) => n === 1 ? (from + to) / 2 : from + (to - from) * j / (n - 1)); }
+// A small label right under the symbol, on its own light background so it reads on anything.
+function tag(parent, s, x, y) {
+  const g = el('g', { class: 'tag' }, parent);
+  const r = el('rect', { rx: 6, ry: 6 }, g);
+  const t = txt(g, s, { x, y });
+  const w = t.getComputedTextLength() + 10;
+  Object.entries({ x: x - w / 2, y: y - 7, width: w, height: 14 }).forEach(([k, v]) => r.setAttribute(k, v));
+}
+function softCloud(svg, defs, x, y, s, delay) {
+  const f = newId('bl');
+  const flt = el('filter', { id: f, x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+  el('feGaussianBlur', { stdDeviation: 1.6 }, flt);
+  const g = el('g', { class: 'drift', filter: `url(#${f})` }, svg); g.style.animationDelay = (-delay) + 's';
+  el('ellipse', { cx: x + 30*s, cy: y + 10*s, rx: 46*s, ry: 10*s, fill: '#dfe6ee', opacity: .8 }, g);
+  [[0,4,17],[18,-6,22],[38,-2,19],[54,6,13],[28,6,18]].forEach(([dx,dy,r]) => el('circle', { cx: x+dx*s, cy: y+dy*s, r: r*s, fill: '#fff' }, g));
+}
+function hills(svg, defs) {
+  el('path', { d: 'M0 420 C60 380,120 395,170 405 C230 375,300 370,400 400 L400 480 L0 480 Z', fill: grad(defs, 'l', [[0, '#b9cdb8'], [1, '#a8c2a5']]), opacity: .85 }, svg);
+  // far tree line
+  for (let x = 4; x < 400; x += 9) { const y = 412 - 14 * Math.sin(x / 55) + (x % 3) * 2;
+    el('ellipse', { cx: x, cy: y, rx: 6, ry: 9 + (x % 4), fill: '#8fae8c', opacity: .7 }, svg); }
+  el('path', { d: 'M0 445 C80 425,150 440,220 438 C290 430,340 428,400 440 L400 480 L0 480 Z', fill: grad(defs, 'l', [[0, '#8fbf7a'], [1, '#76a862']]) }, svg);
+}
+function skyScene(svg, defs, L) {
+  el('rect', { x: 0, y: 0, width: 400, height: 760, fill: grad(defs, 'l', [[0, L.sky[0]], [.55, '#eaf3fb'], [1, '#f6f1e4']]) }, svg);
+  // sun with a soft glow
+  el('circle', { cx: 300, cy: 120, r: 90, fill: grad(defs, 'r', [[0, '#fff6c9', .9], [.35, '#fff3b0', .45], [1, '#fff3b0', 0]]) }, svg);
+  el('circle', { cx: 300, cy: 120, r: 20, fill: '#fff8d6' }, svg);
+  softCloud(svg, defs, 20, 95, 1, 10); softCloud(svg, defs, 220, 210, .8, 50); softCloud(svg, defs, 90, 290, .65, 25);
+  // dream things, not linked to the ideas
+  const wh = el('g', { class: 'drift' }, svg); wh.style.animationDelay = '-35s'; txt(wh, '🐋', { x: 0, y: 150, 'font-size': 26, opacity: .9 });
+  const bal = el('g', { class: 'bob' }, svg); txt(bal, '🎈', { x: 70, y: 200, 'font-size': 22 });
+  const uni = el('g', { class: 'trot' }, svg); txt(uni, '🦄', { x: 0, y: 250, 'font-size': 26 });
+  [[340, 330],[60, 360]].forEach(([x, y], n) => { const b = el('g', { class: 'bob' }, svg); b.style.animationDelay = (-n*2.5) + 's';
+    txt(b, '🦋', { x, y, 'font-size': 13 }); });
+}
+function soil(svg, defs) {
+  const top = `M0 ${GROUND_Y} C100 ${GROUND_Y-8},300 ${GROUND_Y+6},400 ${GROUND_Y-3}`;
+  el('path', { d: `${top} L400 760 L0 760 Z`, fill: grad(defs, 'l', [[0, '#6e4a2e'], [.35, '#553722'], [1, '#2e1e12']]) }, svg);
+  // layers in the soil
+  [[530, .25], [600, .18], [705, .14]].forEach(([y, op], n) =>
+    el('path', { d: `M0 ${y} C90 ${y-10+n*4},200 ${y+12},300 ${y-4} S380 ${y+6},400 ${y}`, stroke: `rgba(0,0,0,${op})`, 'stroke-width': 7, fill: 'none' }, svg));
+  // stones and grit
+  for (let n = 0; n < 14; n++) { const x = (n * 83 + 17) % 390, y = GROUND_Y + 30 + (n * 53) % 270;
+    el('ellipse', { cx: x, cy: y, rx: 4 + n % 4, ry: 2.5 + n % 3, fill: n % 2 ? '#7d6a58' : '#8b7865', opacity: .75 }, svg); }
+  for (let n = 0; n < 40; n++) el('circle', { cx: (n * 47) % 400, cy: GROUND_Y + 15 + (n * 29) % 285, r: .9, fill: 'rgba(255,230,200,.18)' }, svg);
+  // turf edge
+  el('path', { d: top, stroke: '#5e9b45', 'stroke-width': 7, fill: 'none' }, svg);
+  el('path', { d: top, stroke: '#7dbb5c', 'stroke-width': 3, fill: 'none', transform: 'translate(0 -2)' }, svg);
+}
+function grassBlades(svg) {
+  const g = el('g', {}, svg);
+  for (let x = 2; x < 400; x += 5) {
+    const y = GROUND_Y - 2 + 4 * Math.sin(x / 40), h = 6 + (x * 7) % 8, lean = ((x * 13) % 7) - 3;
+    const b = el('path', { class: 'grass', d: `M${x - 1.5} ${y} Q${x + lean * .4} ${y - h * .6} ${x + lean} ${y - h} Q${x + lean * .3} ${y - h * .5} ${x + 1.5} ${y} Z`,
+      fill: ['#5f9e46', '#78b85a', '#4e8a3a'][x % 3] }, g);
+    b.style.animationDelay = (-(x % 11) * .4) + 's';
+  }
+}
+function roots(svg, x, y, t) {
+  const n = t.h > 60 ? 5 : 3;
+  for (let k = 0; k < n; k++) {
+    const a = (k / (n - 1)) * 2 - 1, len = t.h * .45 + 14;
+    el('path', { d: `M${x + a * 3} ${y} C${x + a * 6} ${y + len * .5},${x + a * len * .55} ${y + len * .35},${x + a * len * .85} ${y + len * .8}`,
+      stroke: '#3d2716', 'stroke-width': 3.4 - Math.abs(a) * 1.6, fill: 'none', 'stroke-linecap': 'round', opacity: .8 }, svg);
+  }
+}
+function tree(parent, i, t, defs, crownFill, n) {
+  const g = el('g', { class: 'sway' }, parent); g.style.animationDelay = (-n * 1.3) + 's';
+  const w = 3 + t.h / 22;
+  el('ellipse', { cx: 0, cy: 3, rx: t.r * 1.1, ry: 4, fill: 'rgba(0,0,0,.18)' }, g);
+  // tapered trunk with two branches
+  el('path', { d: `M${-w} 2 C${-w*.7} ${-t.h*.4},${-w*.5} ${-t.h*.75},${-w*.35} ${-t.h - 4} L${w*.35} ${-t.h - 4} C${w*.5} ${-t.h*.75},${w*.7} ${-t.h*.4},${w} 2 Z`, fill: '#6a4428' }, g);
+  el('path', { d: `M${-w*.2} 0 C0 ${-t.h*.4},${-w*.4} ${-t.h*.8},0 ${-t.h}`, stroke: 'rgba(0,0,0,.18)', 'stroke-width': 1, fill: 'none' }, g);
+  // branches spreading into the crown area; on young trees they stay bare
+  const cy = -t.h - t.r * .55;
+  const tips = [[-.95,-.05],[-.6,-.8],[-.1,-1.05],[.45,-.85],[.95,-.15],[-.45,.25],[.5,.2]];
+  const bare = i.stage === 'discussing' || i.stage === 'approved';
+  tips.forEach(([dx,dy], k) => {
+    const sy = -t.h * (.72 + (k % 3) * .08);
+    el('path', { d: `M0 ${sy} Q${dx*t.r*.35} ${cy + dy*t.r*.4 + 6} ${dx*t.r} ${cy + dy*t.r}`, stroke: '#6a4428',
+      'stroke-width': bare ? 2.2 : 2.6, fill: 'none', 'stroke-linecap': 'round' }, g);
+    if (bare) el('path', { d: `M${dx*t.r*.7} ${cy + dy*t.r*.75} l${dx*6} -6`, stroke: '#6a4428', 'stroke-width': 1.2, fill: 'none', 'stroke-linecap': 'round' }, g);
+  });
+  if (i.stage === 'approved')   // buds and a few first leaves at the tips
+    tips.forEach(([dx,dy], k) => { const x = dx*t.r, y = cy + dy*t.r;
+      el('ellipse', { cx: x, cy: y - 2, rx: 2.6, ry: 3.6, fill: '#8fcf5e', transform: `rotate(${dx*30} ${x} ${y})` }, g);
+      if (k % 2) el('ellipse', { cx: x + 4, cy: y + 2, rx: 4, ry: 2, fill: '#7bbf52', transform: `rotate(-25 ${x+4} ${y+2})` }, g); });
+  if (!bare) {
+    // crown: clusters of leaves, a dark layer underneath for depth
+    const blobs = [[0,0,1],[-.6,.2,.72],[.6,.2,.72],[-.35,-.45,.7],[.35,-.45,.7],[0,.4,.7],[-.8,-.15,.5],[.8,-.15,.5]];
+    blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r + 2, cy: cy + dy*t.r + 4, r: t.r*k*.72, fill: '#2f5a28' }, g));
+    blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*k*.7, fill: crownFill }, g));
+    [[-.4,-.5],[.1,-.65],[-.65,-.05]].forEach(([dx,dy]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*.18, fill: 'rgba(220,255,190,.22)' }, g));
+  }
+  if (i.stage === 'beta') {
+    const fr = grad(defs, 'r', [[0, '#ff8a7a'], [.6, '#e0302a'], [1, '#a81c18']], { cx: .35, cy: .35 });
+    [[-.8,.3],[.75,-.25],[.3,.6],[-.3,-.7],[.85,.45],[-.6,-.35]].forEach(([dx,dy]) => {
+      el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: 4.2, fill: fr }, g);
+      el('path', { d: `M${dx*t.r} ${cy + dy*t.r - 4} l1 -2.5`, stroke: '#4a3020', 'stroke-width': 1 }, g); });
+    el('circle', { cx: t.r * .9, cy: 0, r: 4, fill: fr }, parent);   // one already fell
+  }
+  // symbol in a soft halo, name right under it
+  el('circle', { cx: 0, cy: cy - 3, r: t.r * .48, fill: bare ? 'rgba(255,255,245,.75)' : 'rgba(255,255,240,.35)' }, g);
+  txt(g, i.icon, { class: 'sym2', x: 0, y: cy - 3, 'font-size': Math.max(14, t.r * .75) });
+  tag(g, i.name, 0, cy + t.r * .42 + 6);
+}
+function seed(parent, i, fill) {
+  el('ellipse', { cx: 0, cy: 2, rx: 22, ry: 15, fill: 'rgba(0,0,0,.22)' }, parent);   // its little hollow in the soil
+  el('path', { d: 'M-15 1 C-15 -10,6 -14,16 -3 C11 9,-9 11,-15 1 Z', fill, stroke: '#6e4a26', 'stroke-width': 1.2 }, parent);
+  el('path', { d: 'M-11 1 C-4 -4,6 -5,12 -3', stroke: 'rgba(255,255,255,.25)', 'stroke-width': 1.2, fill: 'none' }, parent);
+  el('path', { d: 'M15 -3 q3 -6 2 -12', stroke: '#9ccf6e', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, parent);
+  el('path', { d: 'M-14 3 q-5 4 -6 10 M-12 5 q-1 5 -4 9', stroke: '#d9c2a0', 'stroke-width': .8, fill: 'none' }, parent);
+  txt(parent, i.icon, { class: 'sym2', x: 0, y: -1, 'font-size': 14 });
+  tag(parent, i.name, 0, 23);
+}
+function forest(svg, region, ideas) {
+  const L = LOBES[region];
+  const defs = el('defs', {}, svg);
+  skyScene(svg, defs, L);
+  hills(svg, defs);
+  soil(svg, defs);
+
+  const pos = {};
+  const up = ideas.filter(i => i.stage !== 'raw').sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
+  const order = []; up.slice().reverse().forEach((t, n) => n % 2 ? order.push(t) : order.unshift(t));   // biggest in the middle
+  const half = Math.min(128, (order.length - 1) * 45);
+  spread(order.length, 200 - half, 200 + half).forEach((x, j) => pos[order[j].id] = { x, y: GROUND_Y + (j % 2 ? 9 : 0), up: true });
+  const seeds = ideas.filter(i => i.stage === 'raw');
+  const sh = Math.min(110, (seeds.length - 1) * 55);
+  spread(seeds.length, 200 - sh, 200 + sh).forEach((x, j) => pos[seeds[j].id] = { x, y: 640 + (j % 2 ? 34 : 0) });
+
+  order.forEach(i => roots(svg, pos[i.id].x, pos[i.id].y, TREE[i.stage]));
+  // the root network: only links inside this region
+  CHAINS.forEach(([a, b], n) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
+    const py = p.y + (p.up ? 48 : -6), qy = q.y + (q.up ? 48 : -6), dip = 50 + (n % 3) * 18;
+    const d = `M${p.x} ${py} C${p.x + 10} ${py + dip},${q.x - 10} ${qy + dip},${q.x} ${qy}`;
+    el('path', { class: 'mycBase', d }, svg); el('path', { class: 'myc', d }, svg); });
+
+  const seedFill = grad(defs, 'l', [[0, '#d9a66b'], [1, '#9c6a3a']]);
+  seeds.forEach(i => { const g = el('g', { class: 'idea', transform: `translate(${pos[i.id].x},${pos[i.id].y})` }, svg);
+    el('rect', { x: -32, y: -22, width: 64, height: 54, fill: 'transparent' }, g);
+    seed(g, i, seedFill); g.addEventListener('click', () => openCard(i)); });
+
+  const crowns = [grad(defs, 'r', [[0, '#9bd873'], [1, '#4f8f3c']], { cx: .35, cy: .3 }),
+                  grad(defs, 'r', [[0, '#8ccf6a'], [1, '#447f36']], { cx: .4, cy: .3 })];
+  order.map((i, n) => [i, n]).sort((a, b) => pos[a[0].id].y - pos[b[0].id].y).forEach(([i, n]) => {
+    const p = pos[i.id], t = TREE[i.stage];
+    const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
+    el('rect', { x: -t.r * 1.1, y: -t.h - t.r * 1.8, width: t.r * 2.2, height: t.h + t.r * 1.8 + 6, fill: 'transparent' }, g);
+    tree(g, i, t, defs, crowns[n % 2], n);
+    g.addEventListener('click', () => openCard(i));
+  });
+  grassBlades(svg);
+}
+
+/* ---------------- navigation ---------------- */
+let current = null;
+function drawWorld(region) {
+  current = region;
+  const svg = document.getElementById('worldSvg'); svg.innerHTML = '';
+  const ideas = IDEAS.filter(i => i.region === region && i.stage !== 'recycle');
+  forest(svg, region, ideas);
+  document.getElementById('worldSym').textContent = LOBES[region].icon;
+}
+function enter(region) {
+  const svg = document.getElementById('brainSvg');
+  const [sx, sy] = LOBES[region].sym;
+  svg.style.transformOrigin = `${(sx - 40) / 320 * 100}% ${(sy - 20) / 290 * 100}%`;
+  svg.style.transform = 'scale(4)';
+  drawWorld(region);
+  document.body.classList.add('zoomed');
+  history.pushState({ region }, '');
+}
+function leave() {
+  document.body.classList.remove('zoomed', 'card-open');
+  document.getElementById('brainSvg').style.transform = 'scale(1)';
+}
+document.getElementById('back').addEventListener('click', () => history.back());
+window.addEventListener('popstate', () => {
+  if (document.body.classList.contains('card-open')) { document.body.classList.remove('card-open'); return; }
+  leave();
+});
+function openCard(i) {
+  const st = STAGES[i.stage];
+  document.getElementById('cIcon').textContent = i.icon;
+  document.getElementById('cName').textContent = i.name;
+  document.getElementById('cStage').textContent = st.mark + ' ' + st.name;
+  document.getElementById('cGoal').textContent = i.goal || '—';
+  document.getElementById('cDesc').textContent = i.description || '—';
+  document.getElementById('cMissing').textContent = i.missing || '—';
+  document.body.classList.add('card-open');
+  history.pushState({ card: i.id }, '');
+}
+document.getElementById('shade').addEventListener('click', () => history.back());
+
+stars();
+drawBrain();
+document.getElementById('rec').addEventListener('click', () => location.href = './');
+const note = s => document.getElementById('note').textContent = s;
+// Show the last copy at once (works offline), then ask the backend for a fresh one.
+(async () => {
+  const cached = await kvGet('ideasCache').catch(() => null);
+  if (cached) useData(cached.data);
+  const cfg = await kvGet('config').catch(() => null);
+  if (!cfg || !cfg.url || !cfg.secret) { note('הדרייב לא מחובר. אפשר לחבר במסך ההקלטה עם ‎#setup'); return; }
+  if (!cached) note('טוען רעיונות…');
+  try {
+    const out = await (await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret: cfg.secret, action: 'ideas' }) })).json();
+    if (!out.ok) throw new Error(out.error || 'server error');
+    await kvSet('ideasCache', { at: Date.now(), data: out.ideas });
+    useData(out.ideas);
+    note(IDEAS.length ? '' : 'עוד אין רעיונות. הם יופיעו אחרי הפגישה הראשונה');
+  } catch (e) {
+    note(cached ? 'אין חיבור: מוצג המצב מ-' + new Date(cached.at).toLocaleDateString('he-IL') : 'לא הצלחתי לטעון: ' + e.message);
+  }
+})();
+</script>
+</body>
+</html>

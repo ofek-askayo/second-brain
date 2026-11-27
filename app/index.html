@@ -73,7 +73,7 @@
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
       <div id="pending"></div>
-      <div id="ver">v7</div>
+      <div id="ver">v8</div>
     </div>
     <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
   </div>
@@ -316,8 +316,14 @@ $('cfgSave').onclick = async () => {
   await kvSet('config', { url, secret });
   $('testOut').textContent = 'בודק…';
   try {
-    const out = await (await fetch(url)).json();
-    if (!out.ok) throw new Error(JSON.stringify(out));
+    // Send the secret without audio: the server checks the secret first, so a right
+    // secret answers "no audio" and a wrong one answers "unauthorized".
+    const out = await (await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret }),
+    })).json();
+    if (out.error === 'unauthorized') { $('testOut').textContent = '✗ הסיסמה לא נכונה'; return; }
+    if (out.error !== 'no audio') throw new Error(JSON.stringify(out));
     const r = await flushQueue();
     $('testOut').textContent = `✓ מחובר. הועלו ${r.sent} הקלטות ממתינות${r.error ? '\n' + r.error : ''}`;
     refreshPending();

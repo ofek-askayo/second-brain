@@ -84,13 +84,20 @@ function transcribe_(audioBlob) {
     generationConfig: { responseMimeType: 'application/json', temperature: 0 },
   };
   try {
-    const res = UrlFetchApp.fetch(url, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') },
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true,
-    });
+    // Busy (429/5xx) is usually brief: try a few times before leaving it for the hourly retry.
+    let res;
+    for (const wait of [0, 3000, 8000, 15000]) {
+      if (wait) Utilities.sleep(wait);
+      res = UrlFetchApp.fetch(url, {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') },
+        payload: JSON.stringify(payload),
+        muteHttpExceptions: true,
+      });
+      const code = res.getResponseCode();
+      if (code !== 429 && code < 500) break;
+    }
     if (res.getResponseCode() !== 200) return { error: `Gemini ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}` };
     const text = JSON.parse(res.getContentText()).candidates[0].content.parts.map(p => p.text || '').join('');
     const out = JSON.parse(text);

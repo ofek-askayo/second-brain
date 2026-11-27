@@ -14,7 +14,8 @@
  *   SECRET            – any long random string; the phone app sends it with each upload
  *   GEMINI_API_KEY    – from Google AI Studio
  *   INBOX_FOLDER_ID   – the Drive folder that receives recordings
- *   GEMINI_MODEL      – optional, default below
+ *   GEMINI_MODEL      – optional, default below; other Flash models are tried if it is busy
+ *   IDEAS_FILE_ID     – the ideas.json file (05_System) that the brain view reads
  */
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -44,6 +45,11 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.secret !== prop_('SECRET')) return json_({ ok: false, error: 'unauthorized' });
+    // Read-only: the brain view asks for the ideas store.
+    if (body.action === 'ideas') {
+      const text = DriveApp.getFileById(prop_('IDEAS_FILE_ID')).getBlob().getDataAsString('UTF-8');
+      return json_({ ok: true, ideas: JSON.parse(text) });
+    }
     if (!body.audio) return json_({ ok: false, error: 'no audio' });
 
     // One upload at a time, and each recording id is saved once even if the phone retries.
@@ -85,10 +91,32 @@ function processSoon() {
   retryPending();
 }
 
-/** Returns { title, transcript } or { error }. */
+/**
+ * Models to try, in order: the configured one, then the other Flash models this key can use
+ * (newest first). The list comes from the API and is cached for 6 hours.
+ */
+function modelsToTry_() {
+  const first = prop_('GEMINI_MODEL', DEFAULT_MODEL);
+  const cache = CacheService.getScriptCache();
+  let others = cache.get('flashModels');
+  if (!others) {
+    try {
+      const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
+        { headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') }, muteHttpExceptions: true });
+      const list = (JSON.parse(res.getContentText()).models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => m.name.replace('models/', ''))
+        .filter(n => /flash/.test(n) && !/(image|tts|live|audio-gen|exp|preview)/.test(n))
+        .sort().reverse();
+      others = JSON.stringify(list);
+      cache.put('flashModels', others, 6 * 3600);
+    } catch (e) { others = '[]'; }
+  }
+  return [first].concat(JSON.parse(others).filter(n => n !== first)).slice(0, 4);
+}
+
+/** Returns { title, transcript, model } or { error }. */
 function transcribe_(audioBlob) {
-  const model = prop_('GEMINI_MODEL', DEFAULT_MODEL);
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const prompt =
     'תמלל את ההקלטה מילה במילה בעברית. מונחים טכניים שנאמרו באנגלית כתוב באנגלית. ' +
     'אל תסכם ואל תוסיף דבר. חלק לפסקאות לפי מעברי נושא. ' +
@@ -102,24 +130,29 @@ function transcribe_(audioBlob) {
     generationConfig: { responseMimeType: 'application/json', temperature: 0 },
   };
   try {
-    // Busy (429/5xx) is usually brief: try a few times before leaving it for the hourly retry.
-    let res;
-    for (const wait of [0, 3000, 8000, 15000]) {
-      if (wait) Utilities.sleep(wait);
-      res = UrlFetchApp.fetch(url, {
-        method: 'post',
-        contentType: 'application/json',
-        headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') },
-        payload: JSON.stringify(payload),
-        muteHttpExceptions: true,
-      });
-      const code = res.getResponseCode();
-      if (code !== 429 && code < 500) break;
+    // Busy (429/5xx): retry once, then move on to the next Flash model.
+    let res, model, lastError = '';
+    outer:
+    for (model of modelsToTry_()) {
+      for (const wait of [0, 4000]) {
+        if (wait) Utilities.sleep(wait);
+        res = UrlFetchApp.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'post',
+          contentType: 'application/json',
+          headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') },
+          payload: JSON.stringify(payload),
+          muteHttpExceptions: true,
+        });
+        const code = res.getResponseCode();
+        if (code === 200) break outer;
+        lastError = `Gemini ${model} ${code}: ${res.getContentText().slice(0, 200)}`;
+        if (code !== 429 && code < 500) break;   // not a busy error: this model won't work, try the next
+      }
     }
-    if (res.getResponseCode() !== 200) return { error: `Gemini ${res.getResponseCode()}: ${res.getContentText().slice(0, 300)}` };
+    if (res.getResponseCode() !== 200) return { error: lastError };
     const text = JSON.parse(res.getContentText()).candidates[0].content.parts.map(p => p.text || '').join('');
     const out = JSON.parse(text);
-    return { title: (out.title || '').trim(), transcript: (out.transcript || '').trim() };
+    return { title: (out.title || '').trim(), transcript: (out.transcript || '').trim(), model };
   } catch (err) {
     return { error: String(err && err.message || err) };
   }
@@ -142,7 +175,7 @@ function writeBody_(doc, stamp, result, audioFile, durationMs) {
   const mins = durationMs ? ` · ${Math.floor(durationMs / 60000)}:${String(Math.floor(durationMs / 1000) % 60).padStart(2, '0')}` : '';
   body.appendParagraph(result.title || 'הקלטה').setHeading(DocumentApp.ParagraphHeading.HEADING1);
   body.appendParagraph(`${stamp}${mins} | הקלטה קולית`);
-  const link = body.appendParagraph('🎧 קובץ השמע');
+  const link = body.appendParagraph('קובץ השמע');
   link.setLinkUrl(audioFile.getUrl());
   body.appendParagraph(`audioId: ${audioFile.getId()}`).setForegroundColor('#999999');
   if (result.error === 'queued') {
@@ -197,4 +230,12 @@ function testGemini() {
     { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': prop_('GEMINI_API_KEY') },
       payload: JSON.stringify({ contents: [{ parts: [{ text: 'ענה במילה אחת: שלום' }] }] }), muteHttpExceptions: true });
   Logger.log(res.getResponseCode() + ' ' + res.getContentText().slice(0, 300));
+}
+
+/** Run from the editor: shows which models will be tried, and that ideas.json is readable. */
+function testModels() {
+  CacheService.getScriptCache().remove('flashModels');
+  Logger.log('models: ' + modelsToTry_().join(', '));
+  const ideas = JSON.parse(DriveApp.getFileById(prop_('IDEAS_FILE_ID')).getBlob().getDataAsString('UTF-8'));
+  Logger.log('ideas.json OK – ' + ideas.ideas.length + ' ideas, regions: ' + Object.keys(ideas.regions).join(', '));
 }

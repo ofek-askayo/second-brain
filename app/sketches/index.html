@@ -11,14 +11,12 @@
   #ver { position: fixed; bottom: 6px; left: 8px; font-size: 11px; opacity: .45; z-index: 20; }
 
   /* ---------- brain screen ---------- */
-  #brainView { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px 6px;
-               transition: opacity .55s ease; }
+  #brainView { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px 6px; transition: opacity .55s ease; }
   #brainSvg { width: min(100%, 560px); height: auto; transition: transform .7s cubic-bezier(.6,0,.3,1); overflow: visible; }
   body.zoomed #brainView { opacity: 0; pointer-events: none; }
   .star { position: fixed; width: 2px; height: 2px; background: #fff; border-radius: 50%; animation: twinkle 4s ease-in-out infinite; pointer-events: none; }
   @keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .85; } }
-
-  .lobe { cursor: pointer; transition: filter .3s; }
+  .lobe { cursor: pointer; }
   .lobe .fill { opacity: .92; }
   .lobe.empty .fill { opacity: .38; }
   .lobe .gyri { fill: none; stroke: rgba(0,0,0,.2); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
@@ -26,7 +24,6 @@
   .lobe.empty .sym { opacity: .45; }
   .lobe:not(.empty) .sym { animation: breathe 3.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-  .lobe:active { filter: brightness(1.15); }
   .gap { fill: none; stroke: #141b40; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
 
   /* ---------- world screen ---------- */
@@ -36,26 +33,30 @@
   #back { position: fixed; top: 14px; right: 14px; z-index: 10; width: 46px; height: 46px; border-radius: 50%; border: 0;
           background: rgba(255,255,255,.85); font-size: 22px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
   #worldSym { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 30px; z-index: 10; }
+  #modes { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 6px;
+           background: rgba(255,255,255,.75); padding: 5px; border-radius: 999px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  #modes button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font-size: 14px; color: #333; cursor: pointer; }
+  #modes button.on { background: #333; color: #fff; }
 
-  .tree { cursor: pointer; }
-  .tree .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite; }
-  @keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-  .chain { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 2; stroke-dasharray: 1 6; stroke-linecap: round; }
+  .idea { cursor: pointer; }
+  .name { font-size: 10.5px; text-anchor: middle; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+  .sym2 { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .bridge-rope { fill: none; stroke: #6b4a2b; stroke-width: 1.4; }
+  .bridge-planks { fill: none; stroke: #b08559; stroke-width: 7; stroke-dasharray: 2.5 4; }
+  .myc { fill: none; stroke: #fff3a6; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 7; animation: flow 3s linear infinite; filter: drop-shadow(0 0 3px #fff3a6); }
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+  .away { fill: none; stroke-width: 1.6; stroke-dasharray: 2 5; }
 
-  .spin { transform-box: fill-box; transform-origin: center; animation: spin 30s linear infinite; }
-  .spin.fast { animation-duration: 14s; }
-  .spin.rev { animation-direction: reverse; }
-  @keyframes spin { to { transform: rotate(360deg); } }
   .bob { animation: bob 6s ease-in-out infinite; }
-  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-  .drift { animation: drift 70s linear infinite; }
-  @keyframes drift { from { transform: translateX(-160px); } to { transform: translateX(560px); } }
-  .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-in-out infinite; }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 15% { transform: scale(1.08); } 30% { transform: scale(1); } 45% { transform: scale(1.05); } }
-  .ripple { transform-box: fill-box; transform-origin: center; animation: ripple 4s ease-out infinite; }
-  @keyframes ripple { from { transform: scale(.3); opacity: .8; } to { transform: scale(1.4); opacity: 0; } }
-  .rise { animation: rise 9s linear infinite; }
-  @keyframes rise { from { transform: translateY(0); opacity: 0; } 15% { opacity: .8; } to { transform: translateY(-260px); opacity: 0; } }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .drift { animation: drift 80s linear infinite; }
+  @keyframes drift { from { transform: translateX(-200px); } to { transform: translateX(600px); } }
+  .trot { animation: trot 26s linear infinite; }
+  @keyframes trot { 0% { transform: translateX(480px); } 100% { transform: translateX(-120px); } }
+  .mist { animation: mist 14s ease-in-out infinite alternate; }
+  @keyframes mist { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
 
   /* ---------- card ---------- */
   #shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -81,7 +82,6 @@
       <path id="cerebrum" d="M60 170 C40 120,70 60,130 50 C160 25,220 25,250 40 C300 35,350 70,355 120 C370 160,345 200,310 205 C290 225,250 225,230 215 C200 230,150 225,130 210 C90 215,60 200,60 170 Z"/>
       <clipPath id="cClip"><use href="#cerebrum"/></clipPath>
     </defs>
-    <!-- brain stem -->
     <path d="M232 214 C237 248,234 274,226 302 L252 302 C256 274,258 248,262 216 Z" fill="#59607f"/>
     <g id="lobes"></g>
   </svg>
@@ -91,6 +91,10 @@
   <svg id="worldSvg" viewBox="0 0 400 760" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"></svg>
   <button id="back" aria-label="חזרה למוח">🧠</button>
   <div id="worldSym"></div>
+  <div id="modes">
+    <button data-m="islands" class="on">🏝️ איים</button>
+    <button data-m="forest">🌳 יער</button>
+  </div>
 </div>
 
 <div id="shade"></div>
@@ -106,63 +110,70 @@
   </dl>
 </div>
 
-<div id="ver">sketch v2</div>
+<div id="ver">sketch v3</div>
 
 <script>
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const txt = (parent, s, attrs) => { const t = el('text', attrs, parent); t.textContent = s; return t; };
 
-// Lobes as puzzle pieces. Brain faces left: frontal = build, parietal = self, occipital = fun, temporal = learn, cerebellum = life.
-const C = 'C212 70,206 110,195 155';                       // central sulcus (down)
-const S = 'C215 150,235 145,255 140';                      // lateral fissure, right part
+// Brain faces left: frontal = build, parietal = self, occipital = fun, temporal = learn, cerebellum = life.
+const C = 'C212 70,206 110,195 155';
+const S = 'C215 150,235 145,255 140';
 const LOBES = {
-  build: { icon: '🛠️', color: '#ff9f43', sym: [118, 112],
+  build: { icon: '🛠️', color: '#ff9f43', sky: ['#fff3e3', '#ffd0a3'], sym: [118, 112],
            d: `M0 0 L218 0 L218 28 ${C} C165 162,130 172,80 190 L0 260 Z`,
            gyri: ['M80 100 C100 80,130 90,145 62', 'M95 150 C120 132,140 155,170 128', 'M150 95 C165 80,180 90,195 70'] },
-  self:  { icon: '🫀', color: '#ff6b81', sym: [256, 88],
+  self:  { icon: '🫀', color: '#ff6b81', sky: ['#fff0f4', '#ffc8d5'], sym: [256, 88],
            d: `M218 0 L218 28 ${C} ${S} C275 115,292 80,305 42 L310 0 Z`,
            gyri: ['M228 60 C240 80,255 70,262 50', 'M230 125 C250 110,270 120,280 100'] },
-  fun:   { icon: '🎨', color: '#c56cf0', sym: [318, 138],
+  fun:   { icon: '🎨', color: '#c56cf0', sky: ['#f6eeff', '#d9c2ff'], sym: [318, 138],
            d: 'M310 0 L305 42 C292 80,275 115,255 140 C270 165,290 190,300 212 L400 260 L400 0 Z',
            gyri: ['M315 70 C330 85,340 80,350 100', 'M290 165 C305 155,320 170,340 160'] },
-  learn: { icon: '📚', color: '#54a0ff', sym: [182, 190],
+  learn: { icon: '📚', color: '#54a0ff', sky: ['#eaf5ff', '#b6d9ff'], sym: [182, 190],
            d: `M0 300 L0 260 L80 190 C130 172,165 162,195 155 ${S} C270 165,290 190,300 212 L300 300 Z`,
            gyri: ['M110 195 C140 182,170 200,200 185', 'M150 213 C180 200,210 215,240 200'] },
-  life:  { icon: '🧭', color: '#1dd1a1', sym: [292, 240], cerebellum: true,
+  life:  { icon: '🧭', color: '#1dd1a1', sky: ['#e9fff6', '#b3eed6'], sym: [292, 240], cerebellum: true,
            d: 'M245 222 C250 205,300 200,330 213 C346 222,344 250,322 260 C296 271,256 264,245 246 Z',
            gyri: ['M255 228 C280 220,310 220,333 228', 'M252 240 C280 234,312 236,338 242', 'M258 252 C282 248,306 250,326 254'] }
 };
 
+const STAGE_ORDER = ['raw', 'discussing', 'approved', 'ready', 'beta'];
 const STAGES = {
-  raw:        { name: 'גולמי',        tree: '🌰', size: 30 },
-  discussing: { name: 'בתהליך',       tree: '🌱', size: 40 },
-  approved:   { name: 'אושר עקרונית', tree: '🌿', size: 50 },
-  ready:      { name: 'מוכן לאישור',  tree: '🌸', size: 58 },
-  beta:       { name: 'גרסת בטא',     tree: '🍎', size: 66 }
+  raw:        { name: 'גולמי',        mark: '🌰' },
+  discussing: { name: 'בתהליך',       mark: '🌱' },
+  approved:   { name: 'אושר עקרונית', mark: '🌿' },
+  ready:      { name: 'מוכן לאישור',  mark: '🌸' },
+  beta:       { name: 'גרסת בטא',     mark: '🍎' }
 };
 
-// Neutral sample ideas: not real content.
+// Neutral sample ideas: not real content. "בנייה" is deliberately crowded, to test how a full region looks.
 const IDEAS = [
-  { id: 'i1',  name: 'מתכנן ארוחות',  icon: '🍲', region: 'life',  stage: 'discussing', goal: 'לבשל בבית 3 פעמים בשבוע בלי לחשוב מה', description: 'תפריט ורשימת קניות שנוצרים לבד מ-10 מתכונים קיימים.', missing: 'להחליט אם זה חלק מהמערכת או אפליקציה נפרדת' },
-  { id: 'i2',  name: 'ללמוד גיטרה',   icon: '🎸', region: 'learn', stage: 'raw',        goal: 'לנגן 5 שירים עד הקיץ', description: 'עוד לא נדון.', missing: 'הכול: זה רק נזרק' },
   { id: 'i3',  name: 'בוט תזכורות',   icon: '🤖', region: 'build', stage: 'approved',   goal: 'לא לשכוח דברים קטנים', description: 'בוט שקורא את היומן ושולח תזכורת בבוקר. הוחלט: רק ימי חול.', missing: 'באיזה ערוץ מקבלים את התזכורת' },
+  { id: 'i9',  name: 'אתר אישי',      icon: '🌐', region: 'build', stage: 'ready',      goal: 'מקום אחד לכל הפרויקטים', description: 'דף פשוט ב-GitHub Pages.', missing: 'אישור התוכנית' },
+  { id: 'i12', name: 'כלי מחשבון',    icon: '🧮', region: 'build', stage: 'discussing', goal: 'לחסוך זמן בחישובים חוזרים', description: 'אולי חלק מהבוט.', missing: 'האם לאחד עם בוט התזכורות' },
+  { id: 'i13', name: 'יומן חכם',      icon: '📝', region: 'build', stage: 'raw',        goal: 'עוד לא ברור', description: 'עוד לא נדון.', missing: 'הכול' },
+  { id: 'i14', name: 'מתג קולי',      icon: '🔊', region: 'build', stage: 'raw',        goal: 'עוד לא ברור', description: 'עוד לא נדון.', missing: 'הכול' },
+  { id: 'i15', name: 'טיימר עבודה',   icon: '⏱️', region: 'build', stage: 'beta',       goal: 'לעבוד בבלוקים של 25 דקות', description: 'בניסיון: טיימר פשוט עם צליל בסוף.', missing: 'לבדוק אם משתמשים בו כל יום' },
+  { id: 'i16', name: 'גיבוי אוטומטי', icon: '📦', region: 'build', stage: 'discussing', goal: 'לא לאבד קבצים', description: 'גיבוי שבועי לדרייב.', missing: 'מה בדיוק מגבים' },
+  { id: 'i2',  name: 'ללמוד גיטרה',   icon: '🎸', region: 'learn', stage: 'raw',        goal: 'לנגן 5 שירים עד הקיץ', description: 'עוד לא נדון.', missing: 'הכול' },
   { id: 'i4',  name: 'מועדון קריאה',  icon: '📖', region: 'learn', stage: 'ready',      goal: 'לקרוא ספר בחודש עם חברים', description: 'מפגש חודשי, ספר אחד, סיכום קצר אחרי.', missing: 'אישור התוכנית' },
   { id: 'i5',  name: 'שגרת בוקר',     icon: '🧘', region: 'self',  stage: 'beta',       goal: '20 דקות שקט לפני הטלפון', description: 'בניסיון כבר שבועיים: מתיחות ותה.', missing: 'לבדוק אם זה מחזיק בסופ"ש' },
-  { id: 'i6',  name: 'משחק קלפים',    icon: '🎲', region: 'fun',   stage: 'raw',        goal: 'משחק קטן לערבים', description: 'עוד לא נדון.', missing: 'הכול' },
-  { id: 'i7',  name: 'גינה במרפסת',   icon: '🪴', region: 'life',  stage: 'approved',   goal: 'עשבי תיבול טריים', description: 'שלושה עציצים, השקיה פעמיים בשבוע.', missing: 'איזה צמחים מחזיקים בשמש מלאה' },
-  { id: 'i8',  name: 'צילום רחוב',    icon: '📷', region: 'fun',   stage: 'discussing', goal: 'לצאת לצלם פעם בשבוע', description: 'מתלבטים אם בטלפון או במצלמה.', missing: 'האם זה באמת יקרה' },
-  { id: 'i9',  name: 'אתר אישי',      icon: '🌐', region: 'build', stage: 'ready',      goal: 'מקום אחד לכל הפרויקטים', description: 'דף פשוט ב-GitHub Pages.', missing: 'אישור התוכנית' },
   { id: 'i10', name: 'מעקב שינה',     icon: '💤', region: 'self',  stage: 'raw',        goal: 'להבין למה אני עייף', description: 'עוד לא נדון.', missing: 'הכול' },
-  { id: 'i11', name: 'טיול אופניים',  icon: '🚲', region: 'life',  stage: 'raw',        goal: 'מסלול אחד בחודש', description: 'עוד לא נדון.', missing: 'הכול' },
-  { id: 'i12', name: 'כלי מחשבון',    icon: '🧮', region: 'build', stage: 'discussing', goal: 'לחסוך זמן בחישובים חוזרים', description: 'אולי חלק מהבוט.', missing: 'האם לאחד עם בוט התזכורות' }
+  { id: 'i6',  name: 'משחק קלפים',    icon: '🎲', region: 'fun',   stage: 'raw',        goal: 'משחק קטן לערבים', description: 'עוד לא נדון.', missing: 'הכול' },
+  { id: 'i8',  name: 'צילום רחוב',    icon: '📷', region: 'fun',   stage: 'discussing', goal: 'לצאת לצלם פעם בשבוע', description: 'מתלבטים אם בטלפון או במצלמה.', missing: 'האם זה באמת יקרה' },
+  { id: 'i1',  name: 'מתכנן ארוחות',  icon: '🍲', region: 'life',  stage: 'discussing', goal: 'לבשל בבית 3 פעמים בשבוע', description: 'תפריט ורשימת קניות מ-10 מתכונים קיימים.', missing: 'אפליקציה נפרדת או חלק מהמערכת' },
+  { id: 'i7',  name: 'גינה במרפסת',   icon: '🪴', region: 'life',  stage: 'approved',   goal: 'עשבי תיבול טריים', description: 'שלושה עציצים, השקיה פעמיים בשבוע.', missing: 'איזה צמחים מחזיקים בשמש מלאה' },
+  { id: 'i11', name: 'טיול אופניים',  icon: '🚲', region: 'life',  stage: 'raw',        goal: 'מסלול אחד בחודש', description: 'עוד לא נדון.', missing: 'הכול' }
 ];
-const CHAINS = [ ['i3','i9'], ['i5','i10'], ['i1','i7'], ['i4','i2'], ['i3','i12'] ];
+const CHAINS = [ ['i3','i9'], ['i3','i12'], ['i15','i16'], ['i13','i3'], ['i5','i10'], ['i1','i7'], ['i4','i2'],
+                 ['i15','i5'], ['i9','i4'] ];   // the last two cross regions
+const byId = Object.fromEntries(IDEAS.map(i => [i.id, i]));
 
 /* ---------------- brain ---------------- */
 function drawBrain() {
   const g = document.getElementById('lobes');
-  const order = ['build', 'self', 'fun', 'learn', 'life'];
-  order.forEach(k => {
+  ['build', 'self', 'fun', 'learn', 'life'].forEach(k => {
     const L = LOBES[k];
     const has = IDEAS.some(i => i.region === k && i.stage !== 'recycle');
     const lobe = el('g', { class: 'lobe' + (has ? '' : ' empty'), 'data-r': k }, g);
@@ -171,130 +182,176 @@ function drawBrain() {
     const gy = el('g', clip, lobe);
     L.gyri.forEach(d => el('path', { class: 'gyri', d }, gy));
     if (L.cerebellum) el('path', { d: L.d, fill: 'none', stroke: '#141b40', 'stroke-width': 4 }, lobe);
-    const t = el('text', { class: 'sym', x: L.sym[0], y: L.sym[1] }, lobe); t.textContent = L.icon;
+    txt(lobe, L.icon, { class: 'sym', x: L.sym[0], y: L.sym[1] });
     lobe.addEventListener('click', () => enter(k));
   });
-  // gaps between the pieces
   const gaps = el('g', { 'clip-path': 'url(#cClip)' }, g);
   ['M218 20 L218 28 ' + C, 'M60 196 L80 190 C130 172,165 162,195 155 ' + S, 'M308 30 L305 42 C292 80,275 115,255 140 C270 165,290 190,302 214']
     .forEach(d => el('path', { class: 'gap', d }, gaps));
-  // put cerebellum on top so its gap shows
   g.appendChild(g.querySelector('[data-r="life"]'));
 }
-
 function stars() {
   const box = document.getElementById('stars');
   for (let i = 0; i < 60; i++) { const s = document.createElement('div'); s.className = 'star';
     s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${-Math.random()*4}s`; box.appendChild(s); }
 }
 
-/* ---------------- worlds ---------------- */
-// Each world: a sky, a landscape and a few moving details. Ideas grow as trees on the ground.
-// The ideas' own icons float in the sky, so the world reflects what is inside it.
-const GROUND = [[110,560],[290,575],[200,640],[80,690],[320,700],[200,520]];
-
-const WORLDS = {
-  build(svg) {      // a building yard at sunset
-    sky(svg, '#ffcf8a', '#ff8f5a');
-    el('circle', { cx: 300, cy: 260, r: 60, fill: '#fff2c4', opacity: .8 }, svg);
-    const cr = el('g', { stroke: '#5b3a1e', 'stroke-width': 5, fill: 'none' }, svg);
-    el('path', { d: 'M70 470 L70 200 M40 200 L250 200 M70 200 L110 160 L70 160 M230 200 L230 290' }, cr);
-    el('rect', { x: 216, y: 290, width: 28, height: 18, fill: '#5b3a1e' }, svg);
-    gear(svg, 330, 400, 34, 'spin'); gear(svg, 285, 432, 20, 'spin fast rev');
-    hills(svg, '#e0894e', '#c96d38');
-    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#b85f2e' }, svg);
-  },
-  learn(svg) {      // a hill of books under a blue sky
-    sky(svg, '#bfe3ff', '#6fb3f2');
-    cloud(svg, 60, 140); cloud(svg, 240, 210, 20);
-    [[40,380,'#2e6bb8'],[90,350,'#e8a33c'],[300,360,'#7a52c7'],[345,395,'#d9534f']].forEach(([x,y,c]) => {
-      for (let j = 0; j < 4; j++) el('rect', { x: x - 2*j, y: y + j*24, width: 48 + 4*j, height: 22, rx: 3, fill: j % 2 ? '#ffffff' : c, opacity: .9 }, svg);
-    });
-    'אבגדה'.split('').forEach((ch, n) => { const t = el('text', { x: 120 + n*40, y: 470, 'font-size': 22, fill: '#2a4f80', class: 'rise' }, svg);
-      t.style.animationDelay = (-n * 1.8) + 's'; t.textContent = ch; });
-    hills(svg, '#6cc18a', '#4fa86f');
-    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#3f945c' }, svg);
-  },
-  self(svg) {       // a calm garden with a pond and a heart-beat sun
-    sky(svg, '#ffe3ec', '#f4a6c0');
-    const sun = el('g', { class: 'pulse' }, svg);
-    el('circle', { cx: 200, cy: 240, r: 58, fill: '#ff7a95', opacity: .85 }, sun);
-    el('circle', { cx: 200, cy: 240, r: 80, fill: '#ff7a95', opacity: .2 }, sun);
-    cloud(svg, 30, 120);
-    hills(svg, '#a8d8b0', '#86c495');
-    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#74b884' }, svg);
-    el('ellipse', { cx: 200, cy: 600, rx: 90, ry: 26, fill: '#8fd0e8' }, svg);
-    [0, 1.3, 2.6].forEach(d => { const r = el('ellipse', { cx: 200, cy: 600, rx: 70, ry: 18, fill: 'none', stroke: '#fff', 'stroke-width': 2, class: 'ripple' }, svg); r.style.animationDelay = d + 's'; });
-  },
-  fun(svg) {        // a small night carnival
-    sky(svg, '#3a2a7a', '#1d1645');
-    for (let i = 0; i < 25; i++) el('circle', { cx: Math.random()*400, cy: Math.random()*350, r: 1.3, fill: '#fff', opacity: .7 }, svg);
-    const w = el('g', { class: 'spin' }, svg);
-    el('circle', { cx: 270, cy: 330, r: 110, fill: 'none', stroke: '#ffd166', 'stroke-width': 4 }, w);
-    for (let a = 0; a < 8; a++) { const x = 270 + 110*Math.cos(a*Math.PI/4), y = 330 + 110*Math.sin(a*Math.PI/4);
-      el('line', { x1: 270, y1: 330, x2: x, y2: y, stroke: '#ffd166', 'stroke-width': 2 }, w);
-      el('circle', { cx: x, cy: y, r: 9, fill: ['#ef476f','#06d6a0','#118ab2','#ffd166'][a % 4] }, w); }
-    el('path', { d: 'M270 330 L220 480 M270 330 L320 480', stroke: '#ffd166', 'stroke-width': 5 }, svg);
-    [['#ef476f',60,300],['#06d6a0',100,340],['#118ab2',40,380]].forEach(([c,x,y],n) => { const b = el('g', { class: 'bob' }, svg); b.style.animationDelay = (-n*2) + 's';
-      el('ellipse', { cx: x, cy: y, rx: 18, ry: 22, fill: c }, b); el('path', { d: `M${x} ${y+22} q-6 30 4 60`, stroke: '#fff', fill: 'none', 'stroke-width': 1 }, b); });
-    hills(svg, '#4b3a8f', '#3a2c74');
-    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#32266a' }, svg);
-  },
-  life(svg) {       // a winding path through the hills
-    sky(svg, '#d4f3e6', '#8fd9c0');
-    cloud(svg, 50, 130); cloud(svg, 200, 190, 30);
-    const birds = el('g', { class: 'drift' }, svg);
-    [[0,150],[24,162],[44,146]].forEach(([x,y]) => el('path', { d: `M${x} ${y} q8 -8 16 0 q8 -8 16 0`, stroke: '#2f5d50', fill: 'none', 'stroke-width': 2 }, birds));
-    hills(svg, '#7cc9a0', '#5fb48a');
-    el('rect', { x: 0, y: 520, width: 400, height: 240, fill: '#4e9f78' }, svg);
-    el('path', { d: 'M180 480 C120 540,300 580,200 640 C120 690,240 730,220 760', stroke: '#e9d8a6', 'stroke-width': 26, fill: 'none', 'stroke-linecap': 'round', opacity: .85 }, svg);
-    const comp = el('g', { class: 'spin' }, svg); const t = el('text', { x: 330, y: 300, 'font-size': 44, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, comp); t.textContent = '🧭';
-  }
-};
-
-function sky(svg, top, bottom) {
+/* ---------------- shared world pieces ---------------- */
+function sky(svg, [top, bottom]) {
   const id = 'g' + Math.random().toString(36).slice(2);
-  const d = el('defs', {}, svg); const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, d);
+  const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
   el('stop', { offset: 0, 'stop-color': top }, lg); el('stop', { offset: 1, 'stop-color': bottom }, lg);
   el('rect', { x: 0, y: 0, width: 400, height: 760, fill: `url(#${id})` }, svg);
 }
-function hills(svg, back, front) {
-  el('path', { d: 'M0 470 C80 420,160 450,220 430 C290 410,350 440,400 420 L400 760 L0 760 Z', fill: back }, svg);
-  el('path', { d: 'M0 520 C90 490,170 510,250 495 C320 482,370 500,400 492 L400 760 L0 760 Z', fill: front }, svg);
-}
-function cloud(svg, x, y, delay = 0) {
+function cloud(svg, x, y, s = 1, delay = 0) {
   const g = el('g', { class: 'drift', opacity: .9 }, svg); g.style.animationDelay = (-delay) + 's';
-  [[0,0,26],[24,-10,30],[52,0,24]].forEach(([dx,dy,r]) => el('circle', { cx: x+dx, cy: y+dy, r, fill: '#fff' }, g));
+  [[0,0,22],[22,-9,27],[48,0,20]].forEach(([dx,dy,r]) => el('circle', { cx: x+dx*s, cy: y+dy*s, r: r*s, fill: '#fff' }, g));
 }
-function gear(svg, cx, cy, r, cls) {
-  const g = el('g', { class: cls }, svg);
-  for (let a = 0; a < 8; a++) el('rect', { x: cx - 5, y: cy - r - 8, width: 10, height: 14, fill: '#5b3a1e', transform: `rotate(${a*45} ${cx} ${cy})` }, g);
-  el('circle', { cx, cy, r, fill: '#5b3a1e' }, g); el('circle', { cx, cy, r: r * .35, fill: '#ffcf8a' }, g);
+// Dream things in the sky: not linked to the ideas.
+function dreams(svg, top, bottom) {
+  const h = bottom - top;
+  const rb = el('g', { opacity: .3 }, svg);
+  ['#ff6b6b','#ffb86b','#ffe66b','#7be07b','#6bb8ff','#b58cff'].forEach((c, n) =>
+    el('path', { d: `M30 ${top + h*.95} A170 ${h*.75} 0 0 1 370 ${top + h*.95}`, transform: `translate(0 ${n*6})`, fill: 'none', stroke: c, 'stroke-width': 6 }, rb));
+  cloud(svg, 20, top + h*.2, 1, 10); cloud(svg, 200, top + h*.55, .8, 45); cloud(svg, 100, top + h*.85, .7, 25);
+  const uni = el('g', { class: 'trot' }, svg); txt(uni, '🦄', { x: 0, y: top + h*.38, 'font-size': 30 });
+  const bal = el('g', { class: 'bob' }, svg); txt(bal, '🎈', { x: 330, y: top + h*.25, 'font-size': 26 });
+  const wh = el('g', { class: 'drift' }, svg); wh.style.animationDelay = '-30s'; txt(wh, '🐋', { x: 0, y: top + h*.12, 'font-size': 28 });
+  [[60, .6],[300, .7]].forEach(([x, f], n) => { const b = el('g', { class: 'bob' }, svg); b.style.animationDelay = (-n*2.5) + 's';
+    txt(b, '🦋', { x, y: top + h*f, 'font-size': 16 }); });
+}
+function spread(n, from = 46, to = 354) { return Array.from({ length: n }, (_, j) => n === 1 ? (from + to) / 2 : from + (to - from) * j / (n - 1)); }
+// a dashed thread to the screen edge, with the other region's symbol, for links that leave this region
+function awayLink(svg, p, other, color, yEdge) {
+  const right = p.x > 200, ex = right ? 352 : 48;
+  el('path', { class: 'away', stroke: color, d: `M${p.x} ${p.y} Q${(p.x+ex)/2} ${yEdge - 30} ${ex} ${yEdge}` }, svg);
+  el('circle', { cx: ex, cy: yEdge, r: 14, fill: 'rgba(255,255,255,.8)' }, svg);
+  txt(svg, LOBES[other].icon, { class: 'sym2', x: ex, y: yEdge, 'font-size': 15 });
+}
+function crossLinks(region, ideas) {
+  const out = [];
+  CHAINS.forEach(([a, b]) => { const A = byId[a], B = byId[b];
+    if (A.region === region && B.region !== region) out.push([a, B.region]);
+    if (B.region === region && A.region !== region) out.push([b, A.region]); });
+  return out;
 }
 
-function drawWorld(region) {
-  const svg = document.getElementById('worldSvg'); svg.innerHTML = '';
-  WORLDS[region](svg);
-  const ideas = IDEAS.filter(i => i.region === region && i.stage !== 'recycle');
+/* ---------------- world 1: floating islands ---------------- */
+// Height = maturity. Raw ideas are rocks in the mist; beta ideas float highest.
+const LEVEL_Y = { raw: 640, discussing: 525, approved: 415, ready: 310, beta: 205 };
+const ISLE = { raw: 15, discussing: 19, approved: 23, ready: 26, beta: 29 };
+function islands(svg, region, ideas) {
+  const L = LOBES[region];
+  sky(svg, L.sky);
+  dreams(svg, 60, 470);
   const pos = {};
-  ideas.forEach((i, n) => pos[i.id] = GROUND[n % GROUND.length]);
-  ideas.forEach((i, n) => { const t = el('text', { x: 70 + ((n * 97) % 260), y: 90 + ((n * 53) % 120), 'font-size': 26, opacity: .55, class: 'bob' }, svg);
-    t.style.animationDelay = (-n * 1.5) + 's'; t.textContent = i.icon; });
+  STAGE_ORDER.forEach(st => { const row = ideas.filter(i => i.stage === st);
+    spread(row.length, 60, 340).forEach((x, j) => pos[row[j].id] = { x, y: LEVEL_Y[st] + (j % 2 ? 22 : -8) }); });
+  // bridges first, behind the islands
   CHAINS.forEach(([a, b]) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
-    el('path', { class: 'chain', d: `M${p[0]} ${p[1]-10} Q${(p[0]+q[0])/2} ${Math.min(p[1],q[1]) - 60} ${q[0]} ${q[1]-10}` }, svg); });
-  ideas.forEach((i, n) => {
-    const [x, y] = pos[i.id]; const st = STAGES[i.stage];
-    const g = el('g', { class: 'tree', transform: `translate(${x},${y})` }, svg);
-    el('ellipse', { cx: 0, cy: 4, rx: st.size * .45, ry: 6, fill: 'rgba(0,0,0,.18)' }, g);
-    el('rect', { x: -40, y: -st.size - 10, width: 80, height: st.size + 30, fill: 'transparent' }, g);
-    const sway = el('g', { class: 'sway' }, g); sway.style.animationDelay = (-n * .8) + 's';
-    const t = el('text', { 'text-anchor': 'middle', y: 0, 'font-size': st.size }, sway); t.textContent = st.tree;
+    const d = `M${p.x} ${p.y} Q${(p.x+q.x)/2} ${Math.max(p.y,q.y) + 34} ${q.x} ${q.y}`;
+    el('path', { class: 'bridge-planks', d }, svg);
+    el('path', { class: 'bridge-rope', d, transform: 'translate(0 -3)' }, svg);
+    el('path', { class: 'bridge-rope', d, transform: 'translate(0 3)' }, svg); });
+  crossLinks(region, ideas).forEach(([id, other]) => awayLink(svg, pos[id], other, '#8a6a4a', pos[id].y + 40));
+  // mist at the bottom, where the raw ideas sit
+  const mist = el('g', { class: 'mist' }, svg);
+  el('rect', { x: -40, y: 610, width: 480, height: 160, fill: '#ffffff', opacity: .55 }, mist);
+  [[40,612],[150,605],[270,614],[370,606]].forEach(([x,y]) => el('ellipse', { cx: x, cy: y, rx: 70, ry: 18, fill: '#fff', opacity: .6 }, mist));
+  ideas.forEach(i => {
+    const p = pos[i.id], s = ISLE[i.stage];
+    const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
+    el('rect', { x: -40, y: -s*1.6, width: 80, height: s*3.6, fill: 'transparent' }, g);
+    el('path', { d: `M${-s*1.15} 0 Q${-s*.7} ${s*1.2} 0 ${s*1.7} Q${s*.7} ${s*1.2} ${s*1.15} 0 Z`, fill: '#8a6a4a' }, g);
+    if (i.stage === 'raw') {
+      el('ellipse', { cx: 0, cy: 0, rx: s*1.15, ry: s*.32, fill: '#a3876a' }, g);
+      g.setAttribute('opacity', .8);
+    } else {
+      el('ellipse', { cx: 0, cy: 0, rx: s*1.15, ry: s*.32, fill: L.color }, g);
+      txt(g, STAGES[i.stage].mark, { x: s*.95, y: -s*.2, 'font-size': s*.55, 'text-anchor': 'middle' });
+    }
+    txt(g, i.icon, { class: 'sym2', x: 0, y: -s*.6, 'font-size': s*1.15 });
+    txt(g, i.name, { class: 'name', x: 0, y: s*1.7 + 12, fill: '#3b3355', stroke: 'rgba(255,255,255,.85)' });
     g.addEventListener('click', () => openCard(i));
   });
-  document.getElementById('worldSym').textContent = LOBES[region].icon;
+}
+
+/* ---------------- world 2: forest with a root network ---------------- */
+// Above ground: one tree per idea, bigger as it matures, with the idea's symbol in its crown.
+// Below ground: raw ideas wait as seeds. Linked ideas are joined by glowing threads through the soil.
+const GROUND_Y = 470;
+const TREE = { discussing: { h: 30, r: 19 }, approved: { h: 62, r: 25 }, ready: { h: 92, r: 29 }, beta: { h: 118, r: 33 } };
+function forest(svg, region, ideas) {
+  const L = LOBES[region];
+  sky(svg, L.sky);
+  dreams(svg, 60, 300);
+  // soil
+  const id = 's' + Math.random().toString(36).slice(2);
+  const lg = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
+  el('stop', { offset: 0, 'stop-color': '#7a5233' }, lg); el('stop', { offset: 1, 'stop-color': '#3b2616' }, lg);
+  el('path', { d: `M0 ${GROUND_Y} C100 ${GROUND_Y-10},300 ${GROUND_Y+8},400 ${GROUND_Y-4} L400 760 L0 760 Z`, fill: `url(#${id})` }, svg);
+  el('path', { d: `M0 ${GROUND_Y} C100 ${GROUND_Y-10},300 ${GROUND_Y+8},400 ${GROUND_Y-4}`, stroke: '#6bbf59', 'stroke-width': 8, fill: 'none' }, svg);
+  for (let n = 0; n < 18; n++) el('circle', { cx: (n * 71) % 400, cy: GROUND_Y + 60 + (n * 37) % 240, r: 2 + n % 3, fill: 'rgba(0,0,0,.18)' }, svg);
+
+  const pos = {};
+  const up = ideas.filter(i => i.stage !== 'raw').sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
+  // biggest trees in the middle
+  const order = []; up.slice().reverse().forEach((t, n) => n % 2 ? order.push(t) : order.unshift(t));
+  spread(order.length, 72, 328).forEach((x, j) => pos[order[j].id] = { x, y: GROUND_Y + 4, up: true });
+  const seeds = ideas.filter(i => i.stage === 'raw');
+  spread(seeds.length, 80, 320).forEach((x, j) => pos[seeds[j].id] = { x, y: 650 + (j % 2 ? 24 : 0) });
+
+  // roots
+  order.forEach(i => { const p = pos[i.id], t = TREE[i.stage];
+    [-1, 0, 1].forEach(k => el('path', { d: `M${p.x} ${p.y} q${k*14} ${t.h*.35} ${k*26} ${t.h*.55 + 10}`, stroke: '#4a2f1a', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, svg)); });
+  // root network (links)
+  CHAINS.forEach(([a, b]) => { const p = pos[a], q = pos[b]; if (!p || !q) return;
+    const py = p.y + (p.up ? 40 : 0), qy = q.y + (q.up ? 40 : 0);
+    el('path', { class: 'myc', d: `M${p.x} ${py} C${p.x} ${py + 70},${q.x} ${qy + 70},${q.x} ${qy}` }, svg); });
+  crossLinks(region, ideas).forEach(([id, other]) => { const p = pos[id];
+    awayLink(svg, { x: p.x, y: p.y + (p.up ? 40 : 0) }, other, '#fff3a6', 700); });
+
+  // trees
+  order.forEach((i, n) => {
+    const p = pos[i.id], t = TREE[i.stage];
+    const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
+    el('rect', { x: -36, y: -t.h - t.r*2, width: 72, height: t.h + t.r*2 + 26, fill: 'transparent' }, g);
+    const tree = el('g', { class: 'sway' }, g); tree.style.animationDelay = (-n) + 's';
+    el('rect', { x: -3 - t.h/40, y: -t.h, width: 6 + t.h/20, height: t.h, rx: 2, fill: '#6b4426' }, tree);
+    el('circle', { cx: 0, cy: -t.h - t.r*.6, r: t.r, fill: L.color }, tree);
+    el('circle', { cx: -t.r*.35, cy: -t.h - t.r*.95, r: t.r*.45, fill: 'rgba(255,255,255,.18)' }, tree);
+    if (i.stage === 'ready') [[-.8,-.2],[.75,-.5],[.1,.6]].forEach(([dx,dy]) => txt(tree, '🌸', { x: dx*t.r, y: -t.h - t.r*.6 + dy*t.r, 'font-size': 9, class: 'sym2' }));
+    if (i.stage === 'beta') [[-.85,.1],[.8,-.3],[-.2,.85],[.5,.7]].forEach(([dx,dy]) => txt(tree, '🍎', { x: dx*t.r, y: -t.h - t.r*.6 + dy*t.r, 'font-size': 10, class: 'sym2' }));
+    txt(tree, i.icon, { class: 'sym2', x: 0, y: -t.h - t.r*.6, 'font-size': t.r * .95 });
+    txt(g, i.name, { class: 'name', x: 0, y: 20, fill: '#fff', stroke: 'rgba(40,25,10,.6)' });
+    g.addEventListener('click', () => openCard(i));
+  });
+  // seeds underground
+  seeds.forEach(i => {
+    const p = pos[i.id];
+    const g = el('g', { class: 'idea', transform: `translate(${p.x},${p.y})` }, svg);
+    el('ellipse', { cx: 0, cy: 0, rx: 19, ry: 15, fill: '#c9955c', stroke: '#8a5d33', 'stroke-width': 2 }, g);
+    el('path', { d: 'M0 -15 q4 -10 10 -12', stroke: '#7bc96f', 'stroke-width': 2, fill: 'none' }, g);
+    txt(g, i.icon, { class: 'sym2', x: 0, y: 1, 'font-size': 16 });
+    txt(g, i.name, { class: 'name', x: 0, y: 30, fill: '#fff', stroke: 'rgba(40,25,10,.6)' });
+    g.addEventListener('click', () => openCard(i));
+  });
 }
 
 /* ---------------- navigation ---------------- */
+let mode = 'islands', current = null;
+function drawWorld(region) {
+  current = region;
+  const svg = document.getElementById('worldSvg'); svg.innerHTML = '';
+  const ideas = IDEAS.filter(i => i.region === region && i.stage !== 'recycle');
+  (mode === 'islands' ? islands : forest)(svg, region, ideas);
+  document.getElementById('worldSym').textContent = LOBES[region].icon;
+}
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.m;
+  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
+  if (current) drawWorld(current);
+}));
 function enter(region) {
   const svg = document.getElementById('brainSvg');
   const [sx, sy] = LOBES[region].sym;
@@ -313,12 +370,11 @@ window.addEventListener('popstate', () => {
   if (document.body.classList.contains('card-open')) { document.body.classList.remove('card-open'); return; }
   leave();
 });
-
 function openCard(i) {
   const st = STAGES[i.stage];
   document.getElementById('cIcon').textContent = i.icon;
   document.getElementById('cName').textContent = i.name;
-  document.getElementById('cStage').textContent = st.tree + ' ' + st.name;
+  document.getElementById('cStage').textContent = st.mark + ' ' + st.name;
   document.getElementById('cGoal').textContent = i.goal;
   document.getElementById('cDesc').textContent = i.description;
   document.getElementById('cMissing').textContent = i.missing;

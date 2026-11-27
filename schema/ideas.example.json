@@ -5,7 +5,7 @@
 
   "regions": {
     "build":  { "name": "בנייה", "icon": "🛠️", "lobe": "frontal" },
-    "know":   { "name": "ידע",   "icon": "📚", "lobe": "temporal" },
+    "learn":  { "name": "למידה", "icon": "📚", "lobe": "temporal" },
     "self":   { "name": "אני",   "icon": "🫀", "lobe": "limbic" },
     "fun":    { "name": "כיף",   "icon": "🎨", "lobe": "occipital" },
     "life":   { "name": "לחיות", "icon": "🧭", "lobe": "cerebellum" }

@@ -22,6 +22,8 @@
   .clock { text-align:center; }
   #timer { font-size:44px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
   #status { font-size:14px; color:var(--muted); min-height:18px; }
+  #download { font-size:13px; color:var(--muted); display:none; }
+  #ver { font-size:10px; color:#6a6088; }
 
   /* the two huge buttons fill the rest of the screen */
   .big { flex:1; border:none; border-radius:28px; display:flex; flex-direction:column;
@@ -31,23 +33,14 @@
   #pauseBtn { background:var(--card); }
   #pauseBtn.paused { background:var(--amber); color:#1b1300; }
   #pauseBtn .icon { font-size:96px; line-height:1; }
-  #stopBtn { background:var(--red); }
-  #stopBtn .icon { width:96px; height:96px; background:#fff; border-radius:14px; }
+  #mainBtn { background:var(--red); }
+  #mainIcon { width:96px; height:96px; background:#fff; border-radius:14px; transition:border-radius .2s; }
+  #mainBtn.idle #mainIcon { border-radius:50%; }          /* ● = start a new recording */
 
   #dot { width:14px; height:14px; border-radius:50%; background:var(--red); display:inline-block;
     margin-inline-end:8px; vertical-align:middle; animation:pulse 1.2s infinite; }
   #dot.off { background:#555; animation:none; }
   @keyframes pulse { 50% { opacity:.2; } }
-
-  /* result sheet */
-  #result { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
-    justify-content:center; gap:14px; padding:24px; }
-  #result h2 { margin:0 0 8px; text-align:center; font-weight:600; }
-  #result a, #result button { padding:18px; border-radius:16px; text-align:center; font-size:18px;
-    background:var(--card); color:var(--fg); border:none; text-decoration:none; }
-  #result #again { background:var(--red); color:#fff; font-size:20px; }
-  details { color:var(--muted); font-size:12px; }
-  #log { white-space:pre-wrap; direction:ltr; text-align:left; font-family:monospace; font-size:11px; max-height:30vh; overflow:auto; }
 </style>
 </head>
 <body>
@@ -56,69 +49,50 @@
     <div class="clock">
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
-      <div style="font-size:10px;color:#6a6088">v3</div>
+      <a id="download" download>⬇ הורדת ההקלטה האחרונה</a>
+      <div id="ver">v4</div>
     </div>
     <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
   </div>
 
   <button class="big" id="pauseBtn" disabled><span class="icon" id="pauseIcon">⏸</span><span id="pauseLabel">השהיה</span></button>
-  <button class="big" id="stopBtn" disabled><span class="icon"></span><span>סיום ושמירה</span></button>
-
-  <div id="result">
-    <h2 id="resultTitle">נשמר</h2>
-    <audio id="player" controls></audio>
-    <a id="download" download>⬇ הורדת ההקלטה</a>
-    <button id="again">● הקלטה חדשה</button>
-    <details>
-      <summary>אבחון</summary>
-      <div id="log"></div>
-    </details>
-  </div>
+  <button class="big" id="mainBtn"><span id="mainIcon"></span><span id="mainLabel">סיום ושמירה</span></button>
 
 <script>
-// Recording prototype, milestone 1 (v2): no voice stop phrase. Two huge buttons for
-// use while driving, screen kept awake while recording, and Bluetooth / headset
-// media buttons mapped to the controls (play/pause = pause/resume, next = stop & save).
+// Recording prototype, milestone 1 (v4).
+// - Opens straight into recording. Two huge buttons (pause/resume, stop) for use while driving.
+// - After save or discard the screen stays; the red button becomes ● "new recording".
+// - Only two small sounds: start and end.
+// - Screen kept awake while recording; Bluetooth / headset media buttons:
+//   play/pause = pause/resume, next = stop & save.
 const $ = id => document.getElementById(id);
-const logEl = $('log');
-function log(msg) {
-  const t = new Date().toLocaleTimeString('en-GB');
-  logEl.textContent = `[${t}] ${msg}\n` + logEl.textContent;
-}
+const log = msg => console.log('[rec]', msg);
 
-let stream, recorder, chunks = [], wakeLock = null, silent = null;
-let state = 'idle';            // idle | recording | paused | done
-let elapsed = 0, tickStart = 0, timerId, discard = false;
+let stream, recorder, chunks = [], wakeLock = null, silent = null, lastUrl = null;
+let state = 'idle';            // idle | recording | paused
+let elapsed = 0, tickStart = 0, timerId, discard = false, busy = false;
 
 function fmt(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function tick() { $('timer').textContent = fmt(elapsed + (state === 'recording' ? Date.now() - tickStart : 0)); }
 function setStatus(s) { $('status').textContent = s; }
 function buzz(p) { if (navigator.vibrate) navigator.vibrate(p); }
+const active = () => state === 'recording' || state === 'paused';
 
-function render() {
-  const active = state === 'recording' || state === 'paused';
-  $('pauseBtn').disabled = $('stopBtn').disabled = $('trashBtn').disabled = !active;
+function render(note) {
+  $('pauseBtn').disabled = $('trashBtn').disabled = !active();
   const paused = state === 'paused';
   $('pauseBtn').classList.toggle('paused', paused);
   $('pauseIcon').textContent = paused ? '▶' : '⏸';
   $('pauseLabel').textContent = paused ? 'המשך' : 'השהיה';
+  $('mainBtn').classList.toggle('idle', !active());
+  $('mainLabel').textContent = active() ? 'סיום ושמירה' : 'הקלטה חדשה';
   $('dot').classList.toggle('off', state !== 'recording');
-  setStatus(state === 'recording' ? 'מקליט' : paused ? 'מושהה' : '');
+  setStatus(note ?? (state === 'recording' ? 'מקליט' : paused ? 'מושהה' : ''));
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state === 'recording' ? 'playing' : 'paused';
 }
 
-// ---- screen stays on while recording ----
-async function keepAwake() {
-  try { wakeLock = await navigator.wakeLock.request('screen'); log('wake lock on'); }
-  catch (e) { log('wake lock failed: ' + e.message); }
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && (state === 'recording' || state === 'paused') && !wakeLock) keepAwake();
-});
-
-// ---- Bluetooth / headset buttons via Media Session (needs a silent audio track playing) ----
-// Builds a WAV from [frequencyHz, ms] segments (0 Hz = silence).
-function wavUrl(segments) {
+// ---- sounds: a small WAV built in code, played through an <audio> element ----
+function wavUrl(segments) {   // [frequencyHz, ms] segments, 0 Hz = silence
   const rate = 16000, total = segments.reduce((s, [, ms]) => s + Math.round(rate * ms / 1000), 0);
   const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -130,54 +104,57 @@ function wavUrl(segments) {
   for (const [f, ms] of segments) {
     const n = Math.round(rate * ms / 1000);
     for (let k = 0; k < n; k++, i++) {
-      const fade = Math.min(1, k / 160, (n - k) / 160);           // soft edges, no clicks
-      v.setInt16(44 + i * 2, f ? Math.sin(2 * Math.PI * f * k / rate) * 12000 * fade : 0, true);
+      const fade = Math.min(1, k / 200, (n - k) / 400);   // soft edges
+      v.setInt16(44 + i * 2, f ? Math.sin(2 * Math.PI * f * k / rate) * 7000 * fade : 0, true);
     }
   }
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
-function silentWavUrl() { return wavUrl([[0, 2000]]); }
-
-// Distinct sounds so the state is clear without looking at the screen.
-const SOUNDS = {
-  start:  wavUrl([[660, 110], [0, 40], [880, 110], [0, 40], [1100, 180]]),  // rising: recording
-  pause:  wavUrl([[700, 140], [0, 60], [700, 140]]),                        // two flat beeps
-  resume: wavUrl([[700, 110], [0, 40], [1000, 160]]),                       // up
-  save:   wavUrl([[1100, 120], [0, 40], [880, 120], [0, 40], [660, 260]]),  // falling: done
-  trash:  wavUrl([[300, 350]]),                                             // low buzz
-};
+const SOUNDS = { start: wavUrl([[880, 140]]), end: wavUrl([[660, 160]]) };
 function sound(name) {
   return new Promise(res => {
     const a = new Audio(SOUNDS[name]);
     a.onended = res; a.onerror = res;
     a.play().catch(e => { log('sound blocked: ' + e.name); res(); });
-    setTimeout(res, 1200);
+    setTimeout(res, 600);
   });
 }
+
+// ---- screen stays on while recording ----
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock.request('screen'); }
+  catch (e) { log('wake lock failed: ' + e.message); }
+}
+function releaseAwake() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && active() && !wakeLock) keepAwake();
+});
+
+// ---- Bluetooth / headset buttons via Media Session (needs a silent track playing) ----
 async function startMediaButtons() {
-  if (!('mediaSession' in navigator)) { log('mediaSession not supported'); return; }
-  if (!silent) { silent = new Audio(silentWavUrl()); silent.loop = true; }
-  try { await silent.play(); log('media buttons armed'); }
-  catch (e) { log('silent audio blocked until first tap: ' + e.name); return; }
+  if (!('mediaSession' in navigator)) return;
+  if (!silent) { silent = new Audio(wavUrl([[0, 2000]])); silent.loop = true; }
+  try { await silent.play(); } catch (e) { log('silent audio blocked until first tap'); return; }
   navigator.mediaSession.metadata = new MediaMetadata({ title: 'Second Brain – מקליט', artist: '⏯ השהיה/המשך · ⏭ סיום ושמירה' });
   const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
-  h('pause', () => { log('BT: pause'); if (state === 'recording') togglePause(); });
-  h('play', () => { log('BT: play'); if (state === 'paused') togglePause(); });
-  h('nexttrack', () => { log('BT: next → stop'); stopAndSave(); });
-  h('stop', () => { log('BT: stop'); stopAndSave(); });
+  h('pause', () => { if (state === 'recording') togglePause(); });
+  h('play', () => { if (state === 'paused') togglePause(); });
+  h('nexttrack', () => stopAndSave());
+  h('stop', () => stopAndSave());
   render();
 }
-// if autoplay of the silent track was blocked, arm it on the first tap anywhere
-document.addEventListener('pointerdown', () => { if (silent && silent.paused && state !== 'done') startMediaButtons(); }, true);
+document.addEventListener('pointerdown', () => { if (silent && silent.paused && active()) startMediaButtons(); }, true);
 
 // ---- recording ----
 async function startRecording() {
+  if (busy || active()) return;
+  busy = true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
-    setStatus('אין גישה למיקרופון – גע במסך');
+    busy = false;
+    render('אין גישה למיקרופון – לחץ "הקלטה חדשה"');
     log('getUserMedia failed: ' + e.name + ' ' + e.message);
-    document.addEventListener('pointerdown', startRecording, { once: true });
     return;
   }
   const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
@@ -186,67 +163,57 @@ async function startRecording() {
   chunks = [];
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   recorder.onstop = onRecorderStop;
-  buzz(150);
-  await sound('start');          // play the start tone before recording so it isn't captured
+  buzz(120);
+  await sound('start');          // tone before recording starts, so it isn't captured
   recorder.start(1000);
-  log('recording, mime=' + (recorder.mimeType || 'default'));
-  state = 'recording'; elapsed = 0; tickStart = Date.now();
-  timerId = setInterval(tick, 250);
-  render();
+  state = 'recording'; elapsed = 0; tickStart = Date.now(); busy = false;
+  clearInterval(timerId); timerId = setInterval(tick, 250);
+  render(); tick();
   keepAwake();
   startMediaButtons();
 }
 
-let busy = false;
-async function togglePause() {
-  if (busy) return;
+function togglePause() {
   if (state === 'recording') {
     recorder.pause(); elapsed += Date.now() - tickStart; state = 'paused'; buzz([60, 80, 60]);
-    render(); tick(); sound('pause');
   } else if (state === 'paused') {
-    busy = true; buzz(150);
-    await sound('resume');       // tone first, then resume, so the tone isn't recorded
-    recorder.resume(); tickStart = Date.now(); state = 'recording'; busy = false;
-    render(); tick();
+    recorder.resume(); tickStart = Date.now(); state = 'recording'; buzz(120);
   }
+  render(); tick();
 }
 
-function stopAndSave() { if (state === 'recording' || state === 'paused') { discard = false; finish(); } }
-function trash() { discard = true; finish(); }
+function stopAndSave() { if (active()) { discard = false; finish(); } }
+function trash() { if (active()) { discard = true; finish(); } }
 function finish() {
   if (state === 'recording') elapsed += Date.now() - tickStart;
-  state = 'done'; clearInterval(timerId); tick();
+  state = 'idle'; clearInterval(timerId); tick();
   if (recorder && recorder.state !== 'inactive') recorder.stop();
   stream && stream.getTracks().forEach(t => t.stop());
   if (silent) silent.pause();
-  if (wakeLock) { wakeLock.release(); wakeLock = null; }
-  buzz([60, 60, 60, 60, 200]);
-  sound(discard ? 'trash' : 'save');
-  render();
+  releaseAwake();
+  buzz([60, 60, 200]);
+  sound('end');
+  render(discard ? '🗑 נמחקה' : '');
 }
 
 function onRecorderStop() {
-  $('result').style.display = 'flex';
-  if (discard) {
-    chunks = []; $('resultTitle').textContent = '🗑 ההקלטה נמחקה';
-    $('player').style.display = 'none'; $('download').style.display = 'none'; log('discarded'); return;
-  }
+  if (discard) { chunks = []; return; }
   const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
   const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a' : (recorder.mimeType || '').includes('ogg') ? 'ogg' : 'webm';
-  const url = URL.createObjectURL(blob);
-  $('player').src = url;
-  $('download').href = url;
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = URL.createObjectURL(blob);
+  $('download').href = lastUrl;
   $('download').download = 'recording_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
-  $('resultTitle').textContent = `✓ נשמר · ${fmt(elapsed)}`;
-  log(`saved: ${blob.size} bytes, ${fmt(elapsed)}`);
+  $('download').style.display = 'block';
+  render(`✓ נשמרה · ${fmt(elapsed)}`);
 }
 
 $('pauseBtn').onclick = togglePause;
-$('stopBtn').onclick = stopAndSave;
+$('mainBtn').onclick = () => active() ? stopAndSave() : startRecording();
 $('trashBtn').onclick = trash;
-$('again').onclick = () => location.reload();
 $('brainBtn').onclick = () => { buzz(40); const p = $('status').textContent; setStatus('🔒 ייפתח באבן 4'); setTimeout(() => setStatus(p), 1800); };
 
+render();
 startRecording();
 </script>
 </body>

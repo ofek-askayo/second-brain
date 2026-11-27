@@ -2,70 +2,82 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#14101f">
-<title>Second Brain – אב-טיפוס הקלטה</title>
+<title>Second Brain – הקלטה</title>
 <style>
-  :root { --bg:#14101f; --fg:#f1ecff; --muted:#9a90b8; --red:#ff4d5e; --card:#221a35; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+  :root { --bg:#14101f; --fg:#f1ecff; --muted:#9a90b8; --red:#ff3b4e; --card:#241b38; --amber:#ffb020; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); overflow:hidden;
     font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
-  body { display:flex; flex-direction:column; align-items:center; padding:24px 16px; gap:20px; }
-  #status { font-size:15px; color:var(--muted); min-height:20px; text-align:center; }
-  #timer { font-size:56px; font-variant-numeric:tabular-nums; letter-spacing:2px; margin-top:24px; }
-  #dot { width:18px; height:18px; border-radius:50%; background:var(--red); display:inline-block;
-    margin-inline-end:10px; vertical-align:middle; animation:pulse 1.2s infinite; }
+  body { display:flex; flex-direction:column; height:100dvh; padding:max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); gap:12px; }
+
+  /* top bar: small, rarely used buttons */
+  .top { display:flex; justify-content:space-between; align-items:center; }
+  .small { width:56px; height:56px; border-radius:16px; border:none; background:var(--card);
+    color:var(--fg); font-size:26px; position:relative; }
+  .small:disabled { opacity:.3; }
+  .small.locked { opacity:.45; }
+  .small.locked i { position:absolute; bottom:2px; left:4px; font-size:14px; font-style:normal; }
+  .clock { text-align:center; }
+  #timer { font-size:44px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  #status { font-size:14px; color:var(--muted); min-height:18px; }
+
+  /* the two huge buttons fill the rest of the screen */
+  .big { flex:1; border:none; border-radius:28px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:10px; font-size:22px; font-weight:600; color:#fff; }
+  .big:active { transform:scale(.98); filter:brightness(1.15); }
+  .big:disabled { opacity:.3; }
+  #pauseBtn { background:var(--card); }
+  #pauseBtn.paused { background:var(--amber); color:#1b1300; }
+  #pauseBtn .icon { font-size:96px; line-height:1; }
+  #stopBtn { background:var(--red); }
+  #stopBtn .icon { width:96px; height:96px; background:#fff; border-radius:14px; }
+
+  #dot { width:14px; height:14px; border-radius:50%; background:var(--red); display:inline-block;
+    margin-inline-end:8px; vertical-align:middle; animation:pulse 1.2s infinite; }
   #dot.off { background:#555; animation:none; }
-  @keyframes pulse { 50% { opacity:.25; } }
-  .controls { display:flex; gap:min(22px, 4vw); margin-top:12px; }
-  button.ctl { width:min(76px, 19vw); height:min(76px, 19vw); border-radius:50%; border:none; background:var(--card);
-    color:var(--fg); font-size:30px; display:flex; align-items:center; justify-content:center; }
-  button.ctl:active { transform:scale(.94); }
-  button.ctl:disabled { opacity:.35; }
-  button.locked { position:relative; opacity:.45; }
-  button.locked i { position:absolute; bottom:6px; left:6px; font-size:16px; font-style:normal; }
-  #stopBtn span { width:28px; height:28px; background:var(--red); border-radius:5px; display:block; }
-  #start { padding:14px 28px; font-size:18px; border-radius:14px; border:none;
-    background:var(--red); color:#fff; display:none; }
-  #live { width:100%; max-width:520px; min-height:90px; background:var(--card); border-radius:14px;
-    padding:12px; font-size:16px; line-height:1.5; white-space:pre-wrap; }
-  #live .interim { color:var(--muted); }
-  #result { width:100%; max-width:520px; display:none; flex-direction:column; gap:10px; }
-  #result a, #result button { padding:12px; border-radius:12px; text-align:center; font-size:16px;
+  @keyframes pulse { 50% { opacity:.2; } }
+
+  /* result sheet */
+  #result { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+    justify-content:center; gap:14px; padding:24px; }
+  #result h2 { margin:0 0 8px; text-align:center; font-weight:600; }
+  #result a, #result button { padding:18px; border-radius:16px; text-align:center; font-size:18px;
     background:var(--card); color:var(--fg); border:none; text-decoration:none; }
-  details { width:100%; max-width:520px; color:var(--muted); font-size:13px; }
-  #log { white-space:pre-wrap; direction:ltr; text-align:left; font-family:monospace; font-size:12px; }
+  #result #again { background:var(--red); color:#fff; font-size:20px; }
+  details { color:var(--muted); font-size:12px; }
+  #log { white-space:pre-wrap; direction:ltr; text-align:left; font-family:monospace; font-size:11px; max-height:30vh; overflow:auto; }
 </style>
 </head>
 <body>
-  <div id="status">פותח מיקרופון…</div>
-  <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
-  <button id="start">התחל הקלטה</button>
-
-  <div class="controls">
-    <button class="ctl" id="pauseBtn" title="השהיה" disabled>⏸</button>
-    <button class="ctl" id="stopBtn" title="סיום ושמירה" disabled><span></span></button>
-    <button class="ctl" id="trashBtn" title="מחיקה" disabled>🗑</button>
-    <button class="ctl locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
+  <div class="top">
+    <button class="small" id="trashBtn" title="מחיקת ההקלטה" disabled>🗑</button>
+    <div class="clock">
+      <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
+      <div id="status">פותח מיקרופון…</div>
+    </div>
+    <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
   </div>
 
-  <div id="live"><span id="final"></span><span class="interim" id="interim"></span></div>
+  <button class="big" id="pauseBtn" disabled><span class="icon" id="pauseIcon">⏸</span><span id="pauseLabel">השהיה</span></button>
+  <button class="big" id="stopBtn" disabled><span class="icon"></span><span>סיום ושמירה</span></button>
 
   <div id="result">
+    <h2 id="resultTitle">נשמר</h2>
     <audio id="player" controls></audio>
-    <a id="download" download>⬇ הורדת ההקלטה (לבדיקת תמלול ב-Gemini)</a>
-    <button id="again">הקלטה חדשה</button>
+    <a id="download" download>⬇ הורדת ההקלטה</a>
+    <button id="again">● הקלטה חדשה</button>
+    <details>
+      <summary>אבחון</summary>
+      <div id="log"></div>
+    </details>
   </div>
 
-  <details open>
-    <summary>אבחון (לבדיקה)</summary>
-    <div id="log"></div>
-  </details>
-
 <script>
-// Prototype for milestone 1: checks that recording + live Hebrew speech recognition
-// can run together on Android Chrome, and that "סוף הקלטה" stops the recording.
-const STOP_PHRASE = 'סוף הקלטה';
+// Recording prototype, milestone 1 (v2): no voice stop phrase. Two huge buttons for
+// use while driving, screen kept awake while recording, and Bluetooth / headset
+// media buttons mapped to the controls (play/pause = pause/resume, next = stop & save).
 const $ = id => document.getElementById(id);
 const logEl = $('log');
 function log(msg) {
@@ -73,34 +85,72 @@ function log(msg) {
   logEl.textContent = `[${t}] ${msg}\n` + logEl.textContent;
 }
 
-let stream, recorder, chunks = [], recognition;
+let stream, recorder, chunks = [], wakeLock = null, silent = null;
 let state = 'idle';            // idle | recording | paused | done
-let elapsed = 0, tickStart = 0, timerId;
-let finalText = '';
-let recogWanted = false, recogEvents = 0;
+let elapsed = 0, tickStart = 0, timerId, discard = false;
 
 function fmt(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 function tick() { $('timer').textContent = fmt(elapsed + (state === 'recording' ? Date.now() - tickStart : 0)); }
 function setStatus(s) { $('status').textContent = s; }
-function setButtons() {
+function buzz(p) { if (navigator.vibrate) navigator.vibrate(p); }
+
+function render() {
   const active = state === 'recording' || state === 'paused';
-  $('pauseBtn').disabled = !active;
-  $('stopBtn').disabled = !active;
-  $('trashBtn').disabled = !active;
-  $('pauseBtn').textContent = state === 'paused' ? '▶' : '⏸';
+  $('pauseBtn').disabled = $('stopBtn').disabled = $('trashBtn').disabled = !active;
+  const paused = state === 'paused';
+  $('pauseBtn').classList.toggle('paused', paused);
+  $('pauseIcon').textContent = paused ? '▶' : '⏸';
+  $('pauseLabel').textContent = paused ? 'המשך' : 'השהיה';
   $('dot').classList.toggle('off', state !== 'recording');
+  setStatus(state === 'recording' ? 'מקליט' : paused ? 'מושהה' : '');
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state === 'recording' ? 'playing' : 'paused';
 }
 
+// ---- screen stays on while recording ----
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock.request('screen'); log('wake lock on'); }
+  catch (e) { log('wake lock failed: ' + e.message); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (state === 'recording' || state === 'paused') && !wakeLock) keepAwake();
+});
+
+// ---- Bluetooth / headset buttons via Media Session (needs a silent audio track playing) ----
+function silentWavUrl() {
+  const rate = 8000, secs = 2, n = rate * secs, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+async function startMediaButtons() {
+  if (!('mediaSession' in navigator)) { log('mediaSession not supported'); return; }
+  if (!silent) { silent = new Audio(silentWavUrl()); silent.loop = true; }
+  try { await silent.play(); log('media buttons armed'); }
+  catch (e) { log('silent audio blocked until first tap: ' + e.name); return; }
+  navigator.mediaSession.metadata = new MediaMetadata({ title: 'Second Brain – מקליט', artist: '⏯ השהיה/המשך · ⏭ סיום ושמירה' });
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('pause', () => { log('BT: pause'); if (state === 'recording') togglePause(); });
+  h('play', () => { log('BT: play'); if (state === 'paused') togglePause(); });
+  h('nexttrack', () => { log('BT: next → stop'); stopAndSave(); });
+  h('stop', () => { log('BT: stop'); stopAndSave(); });
+  render();
+}
+// if autoplay of the silent track was blocked, arm it on the first tap anywhere
+document.addEventListener('pointerdown', () => { if (silent && silent.paused && state !== 'done') startMediaButtons(); }, true);
+
+// ---- recording ----
 async function startRecording() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
-    setStatus('אין גישה למיקרופון – לחץ "התחל הקלטה"');
-    $('start').style.display = 'block';
+    setStatus('אין גישה למיקרופון – גע במסך');
     log('getUserMedia failed: ' + e.name + ' ' + e.message);
+    document.addEventListener('pointerdown', startRecording, { once: true });
     return;
   }
-  $('start').style.display = 'none';
   const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
     .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
   recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
@@ -108,103 +158,58 @@ async function startRecording() {
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   recorder.onstop = onRecorderStop;
   recorder.start(1000);
-  log('MediaRecorder started, mime=' + (recorder.mimeType || 'default'));
+  log('recording, mime=' + (recorder.mimeType || 'default'));
   state = 'recording'; elapsed = 0; tickStart = Date.now();
   timerId = setInterval(tick, 250);
-  if (navigator.vibrate) navigator.vibrate(120);
-  setStatus('מקליט… אמור "' + STOP_PHRASE + '" כדי לעצור');
-  setButtons();
-  startRecognition();
-}
-
-function startRecognition() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { log('SpeechRecognition NOT supported in this browser'); return; }
-  recognition = new SR();
-  recognition.lang = 'he-IL';
-  recognition.continuous = true;
-  recognition.interimResults = true;
-  recogWanted = true;
-  recognition.onstart = () => log('recognition started');
-  recognition.onerror = e => log('recognition error: ' + e.error);
-  recognition.onend = () => {
-    log('recognition ended');
-    // Android ends recognition after silence; restart while we still record.
-    if (recogWanted && state === 'recording') { try { recognition.start(); } catch (e) { log('restart failed: ' + e.message); } }
-  };
-  recognition.onresult = e => {
-    recogEvents++;
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const txt = e.results[i][0].transcript;
-      if (e.results[i].isFinal) finalText += txt + ' '; else interim += txt;
-    }
-    $('final').textContent = finalText;
-    $('interim').textContent = interim;
-    const heard = (finalText + ' ' + interim).replace(/\s+/g, ' ');
-    if (heard.includes(STOP_PHRASE) && state === 'recording') {
-      log('stop phrase detected');
-      stopAndSave();
-    }
-  };
-  try { recognition.start(); } catch (e) { log('recognition.start failed: ' + e.message); }
-}
-
-function stopRecognition() {
-  recogWanted = false;
-  if (recognition) { try { recognition.stop(); } catch (e) {} }
+  buzz(150);
+  render();
+  keepAwake();
+  startMediaButtons();
 }
 
 function togglePause() {
   if (state === 'recording') {
-    recorder.pause(); elapsed += Date.now() - tickStart; state = 'paused';
-    stopRecognition(); setStatus('מושהה');
+    recorder.pause(); elapsed += Date.now() - tickStart; state = 'paused'; buzz([60, 80, 60]);
   } else if (state === 'paused') {
-    recorder.resume(); tickStart = Date.now(); state = 'recording';
-    startRecognition(); setStatus('מקליט… אמור "' + STOP_PHRASE + '" כדי לעצור');
+    recorder.resume(); tickStart = Date.now(); state = 'recording'; buzz(150);
   }
-  setButtons(); tick();
+  render(); tick();
 }
 
-let discard = false;
-function stopAndSave() { discard = false; finish(); }
+function stopAndSave() { if (state === 'recording' || state === 'paused') { discard = false; finish(); } }
 function trash() { discard = true; finish(); }
 function finish() {
   if (state === 'recording') elapsed += Date.now() - tickStart;
   state = 'done'; clearInterval(timerId); tick();
-  stopRecognition();
   if (recorder && recorder.state !== 'inactive') recorder.stop();
   stream && stream.getTracks().forEach(t => t.stop());
-  if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
-  setButtons();
+  if (silent) silent.pause();
+  if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  buzz([60, 60, 60, 60, 200]);
+  render();
 }
 
 function onRecorderStop() {
-  if (discard) { chunks = []; setStatus('ההקלטה נמחקה'); log('discarded'); showAgain(); return; }
+  $('result').style.display = 'flex';
+  if (discard) {
+    chunks = []; $('resultTitle').textContent = '🗑 ההקלטה נמחקה';
+    $('player').style.display = 'none'; $('download').style.display = 'none'; log('discarded'); return;
+  }
   const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
   const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a' : (recorder.mimeType || '').includes('ogg') ? 'ogg' : 'webm';
   const url = URL.createObjectURL(blob);
   $('player').src = url;
-  const name = 'recording_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
-  $('download').href = url; $('download').download = name;
-  $('result').style.display = 'flex';
-  setStatus('נשמר (' + Math.round(blob.size / 1024) + ' KB)');
-  log(`saved: ${blob.size} bytes, ${fmt(elapsed)}, recognition events: ${recogEvents}`);
+  $('download').href = url;
+  $('download').download = 'recording_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
+  $('resultTitle').textContent = `✓ נשמר · ${fmt(elapsed)}`;
+  log(`saved: ${blob.size} bytes, ${fmt(elapsed)}`);
 }
-
-function showAgain() { $('result').style.display = 'flex'; $('player').removeAttribute('src'); $('download').style.display = 'none'; }
 
 $('pauseBtn').onclick = togglePause;
 $('stopBtn').onclick = stopAndSave;
 $('trashBtn').onclick = trash;
-$('start').onclick = startRecording;
 $('again').onclick = () => location.reload();
-$('brainBtn').onclick = () => {
-  if (navigator.vibrate) navigator.vibrate(40);
-  const prev = $('status').textContent;
-  setStatus('🔒 עולם הרעיונות ייפתח באבן 4');
-  setTimeout(() => setStatus(prev), 1800);
-};
+$('brainBtn').onclick = () => { buzz(40); const p = $('status').textContent; setStatus('🔒 ייפתח באבן 4'); setTimeout(() => setStatus(p), 1800); };
 
 startRecording();
 </script>

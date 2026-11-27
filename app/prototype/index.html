@@ -56,7 +56,7 @@
     <div class="clock">
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
-      <div style="font-size:10px;color:#6a6088">v2</div>
+      <div style="font-size:10px;color:#6a6088">v3</div>
     </div>
     <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
   </div>
@@ -117,14 +117,42 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---- Bluetooth / headset buttons via Media Session (needs a silent audio track playing) ----
-function silentWavUrl() {
-  const rate = 8000, secs = 2, n = rate * secs, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+// Builds a WAV from [frequencyHz, ms] segments (0 Hz = silence).
+function wavUrl(segments) {
+  const rate = 16000, total = segments.reduce((s, [, ms]) => s + Math.round(rate * ms / 1000), 0);
+  const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
   const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  w(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  w(36, 'data'); v.setUint32(40, n * 2, true);
+  w(36, 'data'); v.setUint32(40, total * 2, true);
+  let i = 0;
+  for (const [f, ms] of segments) {
+    const n = Math.round(rate * ms / 1000);
+    for (let k = 0; k < n; k++, i++) {
+      const fade = Math.min(1, k / 160, (n - k) / 160);           // soft edges, no clicks
+      v.setInt16(44 + i * 2, f ? Math.sin(2 * Math.PI * f * k / rate) * 12000 * fade : 0, true);
+    }
+  }
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function silentWavUrl() { return wavUrl([[0, 2000]]); }
+
+// Distinct sounds so the state is clear without looking at the screen.
+const SOUNDS = {
+  start:  wavUrl([[660, 110], [0, 40], [880, 110], [0, 40], [1100, 180]]),  // rising: recording
+  pause:  wavUrl([[700, 140], [0, 60], [700, 140]]),                        // two flat beeps
+  resume: wavUrl([[700, 110], [0, 40], [1000, 160]]),                       // up
+  save:   wavUrl([[1100, 120], [0, 40], [880, 120], [0, 40], [660, 260]]),  // falling: done
+  trash:  wavUrl([[300, 350]]),                                             // low buzz
+};
+function sound(name) {
+  return new Promise(res => {
+    const a = new Audio(SOUNDS[name]);
+    a.onended = res; a.onerror = res;
+    a.play().catch(e => { log('sound blocked: ' + e.name); res(); });
+    setTimeout(res, 1200);
+  });
 }
 async function startMediaButtons() {
   if (!('mediaSession' in navigator)) { log('mediaSession not supported'); return; }
@@ -158,23 +186,29 @@ async function startRecording() {
   chunks = [];
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   recorder.onstop = onRecorderStop;
+  buzz(150);
+  await sound('start');          // play the start tone before recording so it isn't captured
   recorder.start(1000);
   log('recording, mime=' + (recorder.mimeType || 'default'));
   state = 'recording'; elapsed = 0; tickStart = Date.now();
   timerId = setInterval(tick, 250);
-  buzz(150);
   render();
   keepAwake();
   startMediaButtons();
 }
 
-function togglePause() {
+let busy = false;
+async function togglePause() {
+  if (busy) return;
   if (state === 'recording') {
     recorder.pause(); elapsed += Date.now() - tickStart; state = 'paused'; buzz([60, 80, 60]);
+    render(); tick(); sound('pause');
   } else if (state === 'paused') {
-    recorder.resume(); tickStart = Date.now(); state = 'recording'; buzz(150);
+    busy = true; buzz(150);
+    await sound('resume');       // tone first, then resume, so the tone isn't recorded
+    recorder.resume(); tickStart = Date.now(); state = 'recording'; busy = false;
+    render(); tick();
   }
-  render(); tick();
 }
 
 function stopAndSave() { if (state === 'recording' || state === 'paused') { discard = false; finish(); } }
@@ -187,6 +221,7 @@ function finish() {
   if (silent) silent.pause();
   if (wakeLock) { wakeLock.release(); wakeLock = null; }
   buzz([60, 60, 60, 60, 200]);
+  sound(discard ? 'trash' : 'save');
   render();
 }
 

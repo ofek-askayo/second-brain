@@ -16,7 +16,7 @@
  *   GEMINI_MODEL      – optional, default below
  */
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
 const PENDING_PREFIX = '⏳ ';
 const TZ = 'Asia/Jerusalem';
 

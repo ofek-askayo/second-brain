@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>עולם הרעיונות – סקיצות</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, "Segoe UI", Arial, sans-serif; }
+  body { transition: background .6s, color .6s; }
+  #bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  #top { position: fixed; top: 0; inset-inline: 0; z-index: 5; display: flex; gap: 8px; justify-content: center; padding: 12px; }
+  #top button { border: 0; border-radius: 999px; padding: 8px 14px; font-size: 15px; cursor: pointer; background: rgba(255,255,255,.18); color: inherit; }
+  #top button.on { background: rgba(255,255,255,.9); color: #222; font-weight: 600; }
+  #ver { position: fixed; bottom: 6px; left: 8px; font-size: 11px; opacity: .5; z-index: 5; }
+  #stage { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 8px 16px; }
+  #title { font-size: 13px; opacity: .65; margin-bottom: 4px; letter-spacing: .5px; }
+  svg#world { width: min(100%, 560px); height: auto; overflow: visible; }
+  #legend { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; font-size: 13px; }
+  #legend span { display: inline-flex; align-items: center; gap: 5px; opacity: .85; }
+  #legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .tree { cursor: pointer; }
+  .tree .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  .chain { stroke-width: 1.3; fill: none; }
+  .watermark { font-size: 46px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+
+  /* ---------- card ---------- */
+  #shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #card { position: fixed; inset-inline: 0; bottom: 0; z-index: 9; margin: 0 auto; max-width: 520px; padding: 20px 22px 28px;
+          border-radius: 22px 22px 0 0; transform: translateY(110%); transition: transform .3s ease; }
+  body.card-open #shade { opacity: 1; pointer-events: auto; }
+  body.card-open #card { transform: translateY(0); }
+  #card .head { display: flex; align-items: center; gap: 12px; }
+  #card .icon { font-size: 40px; }
+  #card h2 { margin: 0; font-size: 22px; }
+  #card .chip { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+  #card dl { margin: 16px 0 0; }
+  #card dt { font-size: 12px; opacity: .6; margin-top: 12px; }
+  #card dd { margin: 2px 0 0; font-size: 15px; line-height: 1.45; }
+
+  /* ---------- A: לילה ---------- */
+  body.a { background: radial-gradient(ellipse at 50% 30%, #1b2550 0%, #0b1026 70%); color: #e9ecff; }
+  body.a .brain-base { fill: #141b3d; }
+  body.a .brain-outline { fill: none; stroke: #b9c4ff; stroke-opacity: .55; stroke-width: 1.5; }
+  body.a .region { opacity: .42; filter: url(#glow); }
+  body.a .gyri { stroke: #b9c4ff; stroke-opacity: .18; }
+  body.a .chain { stroke: #fff6c8; stroke-opacity: .55; }
+  body.a .watermark { opacity: .16; }
+  body.a #card { background: #161d42; color: #e9ecff; box-shadow: 0 -8px 40px rgba(120,140,255,.25); }
+  .star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; animation: twinkle 4s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .9; } }
+  .fly { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff3a0; box-shadow: 0 0 10px 3px rgba(255,240,150,.6); animation: drift 18s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translate(0,0); } to { transform: translate(var(--dx), var(--dy)); } }
+
+  /* ---------- B: צבעי מים ---------- */
+  body.b { background: #fbf6ec; color: #4a3f35; }
+  body.b #top button { background: rgba(74,63,53,.08); }
+  body.b #top button.on { background: #4a3f35; color: #fbf6ec; }
+  body.b .brain-base { fill: #fffdf7; }
+  body.b .brain-outline { fill: none; stroke: #6b5b4b; stroke-width: 1.6; stroke-linecap: round; filter: url(#rough); }
+  body.b .region { opacity: .55; filter: url(#water); }
+  body.b .gyri { stroke: #6b5b4b; stroke-opacity: .22; filter: url(#rough); }
+  body.b .chain { stroke: #6b5b4b; stroke-opacity: .45; stroke-dasharray: none; }
+  body.b .watermark { opacity: .14; }
+  body.b #card { background: #fffdf7; color: #4a3f35; box-shadow: 0 -6px 30px rgba(0,0,0,.12); }
+  .cloud { position: absolute; background: #fff; border-radius: 50%; filter: blur(18px); opacity: .9; animation: float 60s linear infinite; }
+  @keyframes float { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+
+  /* ---------- C: מפה ---------- */
+  body.c { background: #bfe1e3; color: #3d2f1a; font-family: Georgia, "Times New Roman", serif; }
+  body.c #top button { background: rgba(61,47,26,.1); }
+  body.c #top button.on { background: #3d2f1a; color: #f3e6c8; }
+  body.c .brain-base { fill: #f3e6c8; }
+  body.c .brain-outline { fill: none; stroke: #8a6d3b; stroke-width: 2.6; }
+  body.c .region { opacity: .4; stroke: #8a6d3b; stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: .8; }
+  body.c .gyri { display: none; }
+  body.c .chain { stroke: #8a6d3b; stroke-opacity: .7; stroke-dasharray: 2 3; }
+  body.c .watermark { opacity: .22; }
+  body.c #card { background: #f3e6c8; color: #3d2f1a; box-shadow: 0 -6px 30px rgba(0,0,0,.2); border-top: 3px solid #8a6d3b; }
+  .waves { position: absolute; inset: -40px; opacity: .45;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24'%3E%3Cpath d='M0 12 Q15 4 30 12 T60 12' fill='none' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E");
+    animation: waves 12s linear infinite; }
+  @keyframes waves { from { background-position: 0 0; } to { background-position: 60px 24px; } }
+  .compass { position: absolute; bottom: 40px; right: 16px; font-size: 34px; opacity: .55; animation: spin 40s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body class="a">
+<div id="bg"></div>
+
+<div id="top">
+  <button data-s="a" class="on">א · לילה</button>
+  <button data-s="b">ב · צבעי מים</button>
+  <button data-s="c">ג · מפה</button>
+</div>
+
+<div id="stage">
+  <div id="title">רעיונות לדוגמה בלבד</div>
+  <svg id="world" viewBox="42 24 322 280" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="cerebrumPath" d="M60 170 C40 120,70 60,130 50 C160 25,220 25,250 40 C300 35,350 70,355 120 C370 160,345 200,310 205 C290 225,250 225,230 215 C200 230,150 225,130 210 C90 215,60 200,60 170 Z"/>
+      <clipPath id="cerebrumClip"><use href="#cerebrumPath"/></clipPath>
+      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+      <filter id="water" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="4"/>
+        <feDisplacementMap in="SourceGraphic" scale="14"/>
+        <feGaussianBlur stdDeviation="1.4"/>
+      </filter>
+      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+    </defs>
+
+    <!-- brain body -->
+    <path class="brain-base" d="M235 212 C240 245,236 272,228 298 L252 298 C256 272,258 245,262 214 Z"/>
+    <ellipse class="brain-base" cx="290" cy="240" rx="48" ry="28"/>
+    <use class="brain-base" href="#cerebrumPath"/>
+
+    <g id="regions"></g>
+
+    <g class="gyri" clip-path="url(#cerebrumClip)" fill="none" stroke-width="1.4">
+      <path d="M85 100 C105 80,135 90,148 66"/>
+      <path d="M95 150 C120 135,135 160,158 142"/>
+      <path d="M180 58 C192 78,212 70,222 48"/>
+      <path d="M255 62 C275 82,298 70,318 92"/>
+      <path d="M290 150 C310 140,322 166,345 156"/>
+      <path d="M140 196 C170 180,200 204,232 186"/>
+    </g>
+
+    <use class="brain-outline" href="#cerebrumPath"/>
+    <ellipse class="brain-outline" cx="290" cy="240" rx="48" ry="28"/>
+    <path class="brain-outline" d="M235 214 C240 245,236 272,228 298 M262 216 C258 245,256 272,252 298"/>
+
+    <g id="marks"></g>
+    <g id="chains"></g>
+    <g id="trees"></g>
+  </svg>
+  <div id="legend"></div>
+</div>
+
+<div id="shade"></div>
+<div id="card" role="dialog" aria-modal="true">
+  <div class="head">
+    <div class="icon" id="cIcon"></div>
+    <div>
+      <h2 id="cName"></h2>
+      <span class="chip" id="cStage"></span>
+    </div>
+  </div>
+  <dl>
+    <dt>מטרה</dt><dd id="cGoal"></dd>
+    <dt>תיאור</dt><dd id="cDesc"></dd>
+    <dt>מה חסר</dt><dd id="cMissing"></dd>
+  </dl>
+</div>
+
+<div id="ver">sketch v1</div>
+
+<script>
+const REGIONS = {
+  build: { name: 'בנייה', icon: '🛠️', c: { x: 105, y: 112 }, shape: 'poly', pts: '0,0 175,0 170,90 150,145 0,240' },
+  self:  { name: 'אני',   icon: '🫀', c: { x: 208, y: 112 }, shape: 'poly', pts: '170,90 245,85 255,140 205,150 150,145' },
+  learn: { name: 'למידה', icon: '📚', c: { x: 198, y: 186 }, shape: 'poly', pts: '0,260 150,145 205,150 255,140 300,215 300,260' },
+  fun:   { name: 'כיף',   icon: '🎨', c: { x: 298, y: 112 }, shape: 'poly', pts: '175,0 400,0 400,260 300,215 255,140 245,85 170,90' },
+  life:  { name: 'לחיות', icon: '🧭', c: { x: 290, y: 240 }, shape: 'ellipse' }
+};
+
+const PALETTES = {
+  a: { build: '#ff9f43', learn: '#54a0ff', self: '#ff6b81', fun: '#c56cf0', life: '#1dd1a1' },
+  b: { build: '#f6b27a', learn: '#8ec5e8', self: '#f39fae', fun: '#c9a7e8', life: '#9bd8b4' },
+  c: { build: '#e8a36b', learn: '#7fb0c9', self: '#d98a8a', fun: '#b49ad6', life: '#8fbf7f' }
+};
+
+const STAGES = {
+  raw:        { name: 'גולמי',        tree: '🌰', size: 18 },
+  discussing: { name: 'בתהליך',       tree: '🌱', size: 23 },
+  approved:   { name: 'אושר עקרונית', tree: '🌿', size: 28 },
+  ready:      { name: 'מוכן לאישור',  tree: '🌸', size: 32 },
+  beta:       { name: 'גרסת בטא',     tree: '🍎', size: 37 }
+};
+
+// Neutral sample ideas: not real content.
+const IDEAS = [
+  { id: 'i1',  name: 'מתכנן ארוחות',  icon: '🍲', region: 'life',  stage: 'discussing', goal: 'לבשל בבית 3 פעמים בשבוע בלי לחשוב מה', description: 'תפריט ורשימת קניות שנוצרים לבד מ-10 מתכונים קיימים.', missing: 'להחליט אם זה חלק מהמערכת או אפליקציה נפרדת' },
+  { id: 'i2',  name: 'ללמוד גיטרה',   icon: '🎸', region: 'learn', stage: 'raw',        goal: 'לנגן 5 שירים עד הקיץ', description: 'עוד לא נדון.', missing: 'הכול: זה רק נזרק' },
+  { id: 'i3',  name: 'בוט תזכורות',   icon: '🤖', region: 'build', stage: 'approved',   goal: 'לא לשכוח דברים קטנים', description: 'בוט שקורא את היומן ושולח תזכורת בבוקר. הוחלט: רק ימי חול.', missing: 'באיזה ערוץ מקבלים את התזכורת' },
+  { id: 'i4',  name: 'מועדון קריאה',  icon: '📖', region: 'learn', stage: 'ready',      goal: 'לקרוא ספר בחודש עם חברים', description: 'מפגש חודשי, ספר אחד, סיכום קצר אחרי.', missing: 'אישור התוכנית' },
+  { id: 'i5',  name: 'שגרת בוקר',     icon: '🧘', region: 'self',  stage: 'beta',       goal: '20 דקות שקט לפני הטלפון', description: 'בניסיון כבר שבועיים: מתיחות ותה.', missing: 'לבדוק אם זה מחזיק בסופ"ש' },
+  { id: 'i6',  name: 'משחק קלפים',    icon: '🎲', region: 'fun',   stage: 'raw',        goal: 'משחק קטן לערבים', description: 'עוד לא נדון.', missing: 'הכול' },
+  { id: 'i7',  name: 'גינה במרפסת',   icon: '🪴', region: 'life',  stage: 'approved',   goal: 'עשבי תיבול טריים', description: 'שלושה עציצים, השקיה פעמיים בשבוע.', missing: 'איזה צמחים מחזיקים בשמש מלאה' },
+  { id: 'i8',  name: 'צילום רחוב',    icon: '📷', region: 'fun',   stage: 'discussing', goal: 'לצאת לצלם פעם בשבוע', description: 'מתלבטים אם בטלפון או במצלמה.', missing: 'האם זה באמת יקרה' },
+  { id: 'i9',  name: 'אתר אישי',      icon: '🌐', region: 'build', stage: 'ready',      goal: 'מקום אחד לכל הפרויקטים', description: 'דף פשוט ב-GitHub Pages.', missing: 'אישור התוכנית' },
+  { id: 'i10', name: 'מעקב שינה',     icon: '💤', region: 'self',  stage: 'raw',        goal: 'להבין למה אני עייף', description: 'עוד לא נדון.', missing: 'הכול' },
+  { id: 'i11', name: 'טיול אופניים',  icon: '🚲', region: 'life',  stage: 'raw',        goal: 'מסלול אחד בחודש', description: 'עוד לא נדון.', missing: 'הכול' },
+  { id: 'i12', name: 'כלי מחשבון',    icon: '🧮', region: 'build', stage: 'discussing', goal: 'לחסוך זמן בחישובים חוזרים', description: 'אולי חלק מהבוט.', missing: 'האם לאחד עם בוט התזכורות' }
+];
+const CHAINS = [ ['i3','i9'], ['i5','i10'], ['i1','i7'], ['i4','i2'], ['i3','i12'] ];
+
+const SLOTS = [[0,0],[-34,-14],[32,-12],[-26,24],[30,22],[0,-32],[0,30]];
+const LIFE_SLOTS = [[0,0],[-28,-4],[28,4],[0,-14]];
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+// positions
+const pos = {};
+const used = {};
+IDEAS.filter(i => i.stage !== 'recycle').forEach(i => {
+  const r = REGIONS[i.region]; const n = used[i.region] = (used[i.region] || 0);
+  const s = (i.region === 'life' ? LIFE_SLOTS : SLOTS)[n % 7] || [0,0];
+  pos[i.id] = { x: r.c.x + s[0], y: r.c.y + s[1] };
+  used[i.region]++;
+});
+
+function draw(style) {
+  const pal = PALETTES[style];
+  const regions = document.getElementById('regions'); regions.innerHTML = '';
+  const marks = document.getElementById('marks'); marks.innerHTML = '';
+  for (const k in REGIONS) {
+    const r = REGIONS[k];
+    let shape;
+    if (r.shape === 'ellipse') shape = el('ellipse', { cx: 290, cy: 240, rx: 48, ry: 28 });
+    else { shape = el('polygon', { points: r.pts }); shape.setAttribute('clip-path', 'url(#cerebrumClip)'); }
+    shape.setAttribute('class', 'region'); shape.setAttribute('fill', pal[k]);
+    if (style !== 'c') { const g = el('g', { 'clip-path': r.shape === 'ellipse' ? '' : 'url(#cerebrumClip)' }); g.appendChild(shape); regions.appendChild(g); }
+    else regions.appendChild(shape);
+    const w = el('text', { x: r.c.x, y: r.c.y, class: 'watermark' }); w.textContent = r.icon; marks.appendChild(w);
+  }
+  document.getElementById('legend').innerHTML = Object.keys(REGIONS).map(k =>
+    `<span><i style="background:${pal[k]}"></i>${REGIONS[k].icon} ${REGIONS[k].name}</span>`).join('');
+}
+
+function drawStatic() {
+  const chains = document.getElementById('chains');
+  CHAINS.forEach(([a,b]) => {
+    const p = pos[a], q = pos[b]; if (!p || !q) return;
+    const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 - 18;
+    chains.appendChild(el('path', { class: 'chain', d: `M${p.x} ${p.y-4} Q${mx} ${my} ${q.x} ${q.y-4}` }));
+  });
+  const trees = document.getElementById('trees');
+  IDEAS.forEach((i, n) => {
+    const p = pos[i.id]; if (!p) return; const st = STAGES[i.stage];
+    const g = el('g', { class: 'tree', transform: `translate(${p.x},${p.y})` });
+    g.appendChild(el('circle', { r: 16, fill: 'transparent' }));
+    const sway = el('g', { class: 'sway' }); sway.style.animationDelay = (-n * 0.7) + 's';
+    const t = el('text', { 'text-anchor': 'middle', y: st.size * 0.35, 'font-size': st.size }); t.textContent = st.tree;
+    sway.appendChild(t); g.appendChild(sway);
+    const badge = el('text', { x: st.size * 0.45, y: -st.size * 0.35, 'font-size': 11, 'text-anchor': 'middle' }); badge.textContent = i.icon;
+    g.appendChild(badge);
+    g.addEventListener('click', () => openCard(i));
+    trees.appendChild(g);
+  });
+}
+
+function background(style) {
+  const bg = document.getElementById('bg'); bg.innerHTML = '';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  if (style === 'a') {
+    for (let i = 0; i < 70; i++) { const s = document.createElement('div'); s.className = 'star';
+      s.style.cssText = `left:${rnd(0,100)}%;top:${rnd(0,100)}%;animation-delay:${rnd(-4,0)}s;transform:scale(${rnd(.6,1.6)})`; bg.appendChild(s); }
+    for (let i = 0; i < 9; i++) { const f = document.createElement('div'); f.className = 'fly';
+      f.style.cssText = `left:${rnd(5,95)}%;top:${rnd(10,90)}%;--dx:${rnd(-80,80)}px;--dy:${rnd(-80,80)}px;animation-duration:${rnd(12,24)}s;animation-delay:${rnd(-20,0)}s`; bg.appendChild(f); }
+  } else if (style === 'b') {
+    for (let i = 0; i < 5; i++) { const c = document.createElement('div'); c.className = 'cloud';
+      const w = rnd(120, 260); c.style.cssText = `width:${w}px;height:${w*0.45}px;top:${rnd(0,90)}%;animation-duration:${rnd(50,90)}s;animation-delay:${rnd(-90,0)}s`; bg.appendChild(c); }
+  } else {
+    const w = document.createElement('div'); w.className = 'waves'; bg.appendChild(w);
+    const c = document.createElement('div'); c.className = 'compass'; c.textContent = '🧭'; bg.appendChild(c);
+  }
+}
+
+function setStyle(s) {
+  document.body.className = s;
+  document.querySelectorAll('#top button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  draw(s); background(s);
+}
+
+function openCard(i) {
+  const st = STAGES[i.stage];
+  document.getElementById('cIcon').textContent = i.icon;
+  document.getElementById('cName').textContent = i.name;
+  const chip = document.getElementById('cStage');
+  chip.textContent = st.tree + ' ' + st.name;
+  chip.style.background = PALETTES[document.body.className][i.region] + '55';
+  document.getElementById('cGoal').textContent = i.goal;
+  document.getElementById('cDesc').textContent = i.description;
+  document.getElementById('cMissing').textContent = i.missing;
+  document.body.classList.add('card-open');
+}
+document.getElementById('shade').addEventListener('click', () => document.body.classList.remove('card-open'));
+document.querySelectorAll('#top button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.s)));
+
+drawStatic();
+setStyle('a');
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T21:40:00+02:00",
+  "updatedBy": "brain-meetup",
+
+  "regions": {
+    "build":  { "name": "בנייה", "icon": "🛠️", "lobe": "frontal" },
+    "know":   { "name": "ידע",   "icon": "📚", "lobe": "temporal" },
+    "self":   { "name": "אני",   "icon": "🫀", "lobe": "limbic" },
+    "fun":    { "name": "כיף",   "icon": "🎨", "lobe": "occipital" },
+    "life":   { "name": "לחיות", "icon": "🧭", "lobe": "cerebellum" }
+  },
+
+  "stages": ["raw", "discussing", "approved", "ready", "beta", "recycle"],
+  "stageNames": {
+    "raw": "גולמי 🌰", "discussing": "בתהליך 🌱", "approved": "אושר עקרונית 🌿",
+    "ready": "מוכן לאישור 🌸", "beta": "גרסת בטא 🍎", "recycle": "סל מיחזור"
+  },
+  "chainKinds": ["field", "process", "saving"],
+
+  "ideas": [
+    {
+      "id": "i-0001",
+      "name": "מתכנן ארוחות שבועי",
+      "icon": "🍲",
+      "region": "fun",
+      "tags": ["בישול", "אוטומציה"],
+      "createdAt": "2026-11-20",
+      "updatedAt": "2026-12-03",
+
+      "stage": "discussing",
+      "goal": "לבשל בבית 3 פעמים בשבוע בלי לחשוב מה",
+      "description": "רשימת קניות ותפריט שבועי שנוצרים לבד מהמתכונים שאהבתי. הוחלט שמתחילים רק מ-10 מתכונים קיימים.",
+      "missing": "להחליט אם זה חלק מה-Second Brain או אפליקציה נפרדת",
+
+      "decisions": [
+        { "date": "2026-12-03", "by": "ofek", "what": "מתחילים מ-10 מתכונים קיימים", "why": "לא רוצה לחפש מתכונים חדשים עכשיו" }
+      ],
+      "claudeNotes": {
+        "assessment": "ערך גבוה, מאמץ נמוך, אבל חופף לרעיון אחר על אוטומציות",
+        "doubts": ["האם באמת תשתמש בזה כל שבוע?"],
+        "risks": ["עוד אפליקציה לתחזק"],
+        "cost": { "tokens": "~50K", "time": "שעה" },
+        "directions": ["אפשר לחבר ליומן: בישול רק בערבים פנויים"]
+      },
+      "openQuestions": ["איפה שמורים המתכונים היום?"],
+
+      "chains": [
+        { "to": "i-0002", "kind": "process", "why": "שניהם הופכים רשימה ליומן" }
+      ],
+      "chainCandidates": [
+        { "to": "i-0003", "kind": "saving", "why": "אותו סקריפט יכול לשרת את שניהם", "proposedAt": "2026-12-03" }
+      ],
+
+      "history": [
+        { "date": "2026-11-20", "event": "created", "stage": "raw", "note": "מהקלטה קולית" },
+        { "date": "2026-12-03", "event": "meetup", "stage": "discussing", "note": "דיון ראשון, נקבע היקף" }
+      ],
+      "sources": [
+        { "type": "recording", "title": "2026-11-20 08:15 – רעיון לתפריט", "url": "https://docs.google.com/..." }
+      ],
+      "deepDoc": null
+    }
+  ]
+}

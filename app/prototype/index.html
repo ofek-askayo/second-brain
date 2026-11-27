@@ -42,6 +42,14 @@
     margin-inline-end:8px; vertical-align:middle; animation:pulse 1.2s infinite; }
   #dot.off { background:#555; animation:none; }
   @keyframes pulse { 50% { opacity:.2; } }
+
+  /* shown after save when the app can't close itself (e.g. opened in a normal browser tab) */
+  #saved { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+    align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px; }
+  #saved .check { font-size:96px; color:var(--green); line-height:1; }
+  #saved h2 { margin:0; font-weight:600; }
+  #saved p { margin:0; color:var(--muted); font-size:14px; }
+  #saved a { padding:16px 22px; border-radius:16px; background:var(--card); color:var(--fg); text-decoration:none; }
 </style>
 </head>
 <body>
@@ -50,8 +58,7 @@
     <div class="clock">
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
-      <a id="download" download>⬇ הורדת ההקלטה האחרונה</a>
-      <div id="ver">v5</div>
+      <div id="ver">v6</div>
     </div>
     <button class="small locked" id="brainBtn" title="עולם הרעיונות – בקרוב">🧠<i>🔒</i></button>
   </div>
@@ -59,10 +66,18 @@
   <button class="big" id="pauseBtn" disabled><span class="icon" id="pauseIcon">⏸</span><span id="pauseLabel">השהיה</span></button>
   <button class="big" id="mainBtn"><span id="mainIcon"></span><span id="mainLabel">סיום ושמירה</span></button>
 
+  <div id="saved">
+    <div class="check">✓</div>
+    <h2 id="savedTitle">נשמרה</h2>
+    <a id="download" download>⬇ הורדת ההקלטה (עד שתעלה לדרייב לבד)</a>
+    <p>אפשר לסגור את האפליקציה</p>
+  </div>
+
 <script>
 // Recording prototype, milestone 1 (v4).
 // - Opens straight into recording. Two huge buttons (pause/resume, stop) for use while driving.
-// - After save or discard the screen stays; the red button becomes ● "new recording".
+// - After save the app ends (closes in milestone 2). After discard the screen stays and
+//   the red button becomes a green ● "new recording".
 // - Only two small sounds: start and end.
 // - Screen kept awake while recording; Bluetooth / headset media buttons:
 //   play/pause = pause/resume, next = stop & save.
@@ -206,7 +221,11 @@ function onRecorderStop() {
   $('download').href = lastUrl;
   $('download').download = 'recording_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
   $('download').style.display = 'block';
-  render(`✓ נשמרה · ${fmt(elapsed)}`);
+  $('savedTitle').textContent = `נשמרה · ${fmt(elapsed)}`;
+  // After save the app ends; no new recording from here (only after a discard).
+  // Milestone 1: the recording only lives in this page, so we show it for download
+  // instead of closing. Milestone 2: upload to Drive, then window.close().
+  $('saved').style.display = 'flex';
 }
 
 $('pauseBtn').onclick = togglePause;

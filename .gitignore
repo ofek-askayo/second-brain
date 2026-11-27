@@ -1,0 +1,8 @@
+# Personal content stays local only (never public)
+SPEC.md
+TASKS.md
+CLAUDE.md
+notes/
+data/
+*.local.*
+.env

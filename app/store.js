@@ -41,7 +41,9 @@ function blobToBase64(blob) {
 // Uploads every queued recording. Returns { sent, left, error }.
 let flushing = null;
 function flushQueue() {
-  if (!flushing) flushing = doFlush().finally(() => { flushing = null; });
+  // The page and the service worker may both try; a Web Lock lets only one upload at a time.
+  const run = self.navigator && navigator.locks ? () => navigator.locks.request('sb-flush', doFlush) : doFlush;
+  if (!flushing) flushing = run().finally(() => { flushing = null; });
   return flushing;
 }
 async function doFlush() {

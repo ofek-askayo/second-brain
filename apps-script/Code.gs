@@ -5,8 +5,9 @@
  *   1. saves the audio (WAV) to the Inbox folder in Drive,
  *   2. asks Gemini for a transcript + short title,
  *   3. saves the transcript as a Google Doc next to the audio.
- * If Gemini fails, the doc is created as "⏳ ממתין לתמלול" and retryPending()
- * (hourly trigger, created by setup()) tries again.
+ * The upload only saves the audio and a "⏳" doc and answers at once; a one-off trigger
+ * ~10 s later fills in the transcript. If Gemini is busy, the hourly retryPending()
+ * (created by setup()) tries again.
  *
  * Nothing personal lives in this file. Everything is in Script Properties
  * (Project Settings → Script properties):
@@ -45,26 +46,43 @@ function doPost(e) {
     if (body.secret !== prop_('SECRET')) return json_({ ok: false, error: 'unauthorized' });
     if (!body.audio) return json_({ ok: false, error: 'no audio' });
 
-    // Idempotent: if this recording id was already saved (a retry from the phone), don't duplicate it.
-    const folder = DriveApp.getFolderById(prop_('INBOX_FOLDER_ID'));
-    const recId = String(body.id || '').replace(/[^\w-]/g, '');
-    if (recId && folder.searchFiles(`fullText contains 'recId-${recId}'`).hasNext()) return json_({ ok: true, duplicate: true });
+    // One upload at a time, and each recording id is saved once even if the phone retries.
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      const props = PropertiesService.getScriptProperties();
+      const recId = String(body.id || '').replace(/[^\w-]/g, '');
+      if (recId && props.getProperty('rec_' + recId)) return json_({ ok: true, duplicate: true });
 
-    const when = body.recordedAt ? new Date(body.recordedAt) : new Date();
-    const stamp = Utilities.formatDate(when, TZ, 'yyyy-MM-dd HH:mm');
-    const mime = body.mimeType || 'audio/wav';
-    const ext = mime.includes('wav') ? 'wav' : mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
+      const folder = DriveApp.getFolderById(prop_('INBOX_FOLDER_ID'));
+      const when = body.recordedAt ? new Date(body.recordedAt) : new Date();
+      const stamp = Utilities.formatDate(when, TZ, 'yyyy-MM-dd HH:mm');
+      const mime = body.mimeType || 'audio/wav';
+      const ext = mime.includes('wav') ? 'wav' : mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
 
-    const audioBlob = Utilities.newBlob(Utilities.base64Decode(body.audio), mime, `${stamp}.${ext}`);
-    const audioFile = folder.createFile(audioBlob);
-    if (recId) audioFile.setDescription(`recId-${recId}`);
-
-    const result = transcribe_(audioBlob);
-    const doc = createNoteDoc_(folder, stamp, result, audioFile, body.durationMs);
-    return json_({ ok: true, title: result.title || '', transcribed: !result.error, docId: doc.getId() });
+      const audioFile = folder.createFile(Utilities.newBlob(Utilities.base64Decode(body.audio), mime, `${stamp}.${ext}`));
+      // Save now, transcribe a few seconds later in the background, so the phone gets
+      // its answer fast and can close.
+      const doc = createNoteDoc_(folder, stamp, { error: 'queued' }, audioFile, body.durationMs);
+      if (recId) props.setProperty('rec_' + recId, doc.getId());
+      scheduleSoon_();
+      return json_({ ok: true, docId: doc.getId() });
+    } finally {
+      lock.releaseLock();
+    }
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   }
+}
+
+/** A one-off trigger in ~10 s that transcribes everything still marked ⏳. */
+function scheduleSoon_() {
+  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'processSoon')) return;
+  ScriptApp.newTrigger('processSoon').timeBased().after(10 * 1000).create();
+}
+function processSoon() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'processSoon').forEach(t => ScriptApp.deleteTrigger(t));
+  retryPending();
 }
 
 /** Returns { title, transcript } or { error }. */
@@ -112,6 +130,9 @@ function createNoteDoc_(folder, stamp, result, audioFile, durationMs) {
   const doc = DocumentApp.create(name);
   writeBody_(doc, stamp, result, audioFile, durationMs);
   DriveApp.getFileById(doc.getId()).moveTo(folder);
+  // Remember what still needs a transcript (Drive search can't reliably find the ⏳ in titles).
+  if (result.error) PropertiesService.getScriptProperties().setProperty(
+    'pend_' + doc.getId(), JSON.stringify({ audioId: audioFile.getId(), stamp, durationMs: durationMs || null }));
   return doc;
 }
 
@@ -124,7 +145,9 @@ function writeBody_(doc, stamp, result, audioFile, durationMs) {
   const link = body.appendParagraph('🎧 קובץ השמע');
   link.setLinkUrl(audioFile.getUrl());
   body.appendParagraph(`audioId: ${audioFile.getId()}`).setForegroundColor('#999999');
-  if (result.error) {
+  if (result.error === 'queued') {
+    body.appendParagraph('⏳ התמליל ייכתב כאן בעוד כדקה.');
+  } else if (result.error) {
     body.appendParagraph('⏳ ממתין לתמלול. הניסיון הבא אוטומטי.');
     body.appendParagraph(result.error).setForegroundColor('#999999');
   } else {
@@ -134,21 +157,27 @@ function writeBody_(doc, stamp, result, audioFile, durationMs) {
   doc.saveAndClose();
 }
 
-/** Hourly: retry transcription for docs still marked ⏳. */
+/** Transcribes every doc still waiting (runs ~10 s after an upload, and hourly as a safety net). */
 function retryPending() {
-  const folder = DriveApp.getFolderById(prop_('INBOX_FOLDER_ID'));
-  const files = folder.searchFiles(`title contains '${PENDING_PREFIX.trim()}' and mimeType = 'application/vnd.google-apps.document'`);
-  while (files.hasNext()) {
-    const f = files.next();
-    const doc = DocumentApp.openById(f.getId());
-    const m = doc.getBody().getText().match(/audioId: (\S+)/);
-    if (!m) continue;
-    const audioFile = DriveApp.getFileById(m[1]);
-    const result = transcribe_(audioFile.getBlob());
-    if (result.error) continue;
-    const stamp = f.getName().replace(PENDING_PREFIX, '');
-    writeBody_(doc, stamp, result, audioFile, null);
-    f.setName(result.title ? `${stamp} – ${result.title}` : stamp);
+  // A user lock (not the script lock), so uploads are never blocked while Gemini works.
+  const lock = LockService.getUserLock();
+  if (!lock.tryLock(1000)) return;            // another run is already on it
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const all = props.getProperties();
+    Object.keys(all).filter(k => k.startsWith('pend_')).forEach(key => {
+      const docId = key.slice(5), info = JSON.parse(all[key]);
+      let doc, audioFile;
+      try { doc = DocumentApp.openById(docId); audioFile = DriveApp.getFileById(info.audioId); }
+      catch (e) { props.deleteProperty(key); return; }   // doc or audio was removed by hand
+      const result = transcribe_(audioFile.getBlob());
+      if (result.error) { writeBody_(doc, info.stamp, result, audioFile, info.durationMs); return; }
+      writeBody_(doc, info.stamp, result, audioFile, info.durationMs);
+      DriveApp.getFileById(docId).setName(result.title ? `${info.stamp} – ${result.title}` : info.stamp);
+      props.deleteProperty(key);
+    });
+  } finally {
+    lock.releaseLock();
   }
 }
 

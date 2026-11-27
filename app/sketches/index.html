@@ -101,7 +101,7 @@
   </dl>
 </div>
 
-<div id="ver">sketch v4</div>
+<div id="ver">sketch v5</div>
 
 <script>
 const NS = 'http://www.w3.org/2000/svg';
@@ -134,7 +134,7 @@ const STAGES = {
   raw:        { name: 'גולמי',        mark: '🌰' },
   discussing: { name: 'בתהליך',       mark: '🌱' },
   approved:   { name: 'אושר עקרונית', mark: '🌿' },
-  ready:      { name: 'מוכן לאישור',  mark: '🌸' },
+  ready:      { name: 'מוכן לאישור',  mark: '🌳' },
   beta:       { name: 'גרסת בטא',     mark: '🍎' }
 };
 
@@ -190,7 +190,7 @@ function stars() {
 // Above ground: one tree per idea, bigger as it matures, with the idea's symbol and name in its crown.
 // Below ground: raw ideas wait as seeds. Linked ideas are joined by glowing threads through the soil.
 const GROUND_Y = 470;
-const TREE = { discussing: { h: 42, r: 21 }, approved: { h: 74, r: 28 }, ready: { h: 104, r: 33 }, beta: { h: 132, r: 38 } };
+const TREE = { discussing: { h: 58, r: 24 }, approved: { h: 78, r: 28 }, ready: { h: 104, r: 33 }, beta: { h: 132, r: 38 } };
 let uid = 0;
 const newId = p => p + (++uid);
 function grad(defs, type, stops, attrs = {}) {
@@ -228,13 +228,6 @@ function skyScene(svg, defs, L) {
   // sun with a soft glow
   el('circle', { cx: 300, cy: 120, r: 90, fill: grad(defs, 'r', [[0, '#fff6c9', .9], [.35, '#fff3b0', .45], [1, '#fff3b0', 0]]) }, svg);
   el('circle', { cx: 300, cy: 120, r: 20, fill: '#fff8d6' }, svg);
-  // rainbow: one soft band, its feet fading behind the hills
-  const m = newId('mk'); const mask = el('mask', { id: m }, defs);
-  el('rect', { x: 0, y: 0, width: 400, height: 470, fill: grad(defs, 'l', [[0, '#fff'], [.6, '#fff'], [1, '#000']], { gradientUnits: 'userSpaceOnUse', x1: 0, y1: 150, x2: 0, y2: 440 }) }, mask);
-  el('circle', { cx: 170, cy: 470, r: 250, mask: `url(#${m})`, opacity: .55,
-    fill: grad(defs, 'r', [[0, '#fff', 0], [.80, '#fff', 0], [.815, '#9b6bff', .7], [.84, '#4f9bff', .8], [.865, '#5fd07a', .8],
-                         [.89, '#ffe25c', .85], [.915, '#ffa94d', .85], [.94, '#ff5f5f', .8], [.955, '#ff5f5f', 0], [1, '#fff', 0]],
-                { gradientUnits: 'userSpaceOnUse', cx: 170, cy: 470, r: 250 }) }, svg);
   softCloud(svg, defs, 20, 95, 1, 10); softCloud(svg, defs, 220, 210, .8, 50); softCloud(svg, defs, 90, 290, .65, 25);
   // dream things, not linked to the ideas
   const wh = el('g', { class: 'drift' }, svg); wh.style.animationDelay = '-35s'; txt(wh, '🐋', { x: 0, y: 150, 'font-size': 26, opacity: .9 });
@@ -281,20 +274,27 @@ function tree(parent, i, t, defs, crownFill, n) {
   // tapered trunk with two branches
   el('path', { d: `M${-w} 2 C${-w*.7} ${-t.h*.4},${-w*.5} ${-t.h*.75},${-w*.35} ${-t.h - 4} L${w*.35} ${-t.h - 4} C${w*.5} ${-t.h*.75},${w*.7} ${-t.h*.4},${w} 2 Z`, fill: '#6a4428' }, g);
   el('path', { d: `M${-w*.2} 0 C0 ${-t.h*.4},${-w*.4} ${-t.h*.8},0 ${-t.h}`, stroke: 'rgba(0,0,0,.18)', 'stroke-width': 1, fill: 'none' }, g);
-  if (t.h > 50) {
-    el('path', { d: `M0 ${-t.h*.6} Q${t.r*.3} ${-t.h*.75} ${t.r*.6} ${-t.h*.92}`, stroke: '#6a4428', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, g);
-    el('path', { d: `M0 ${-t.h*.7} Q${-t.r*.3} ${-t.h*.82} ${-t.r*.55} ${-t.h*.98}`, stroke: '#6a4428', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round' }, g);
-  }
-  // crown: clusters of leaves, a dark layer underneath for depth
+  // branches spreading into the crown area; on young trees they stay bare
   const cy = -t.h - t.r * .55;
-  const blobs = [[0,0,1],[-.6,.2,.72],[.6,.2,.72],[-.35,-.45,.7],[.35,-.45,.7],[0,.4,.7],[-.8,-.15,.5],[.8,-.15,.5]];
-  blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r + 2, cy: cy + dy*t.r + 4, r: t.r*k*.72, fill: '#2f5a28' }, g));
-  blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*k*.7, fill: crownFill }, g));
-  [[-.4,-.5],[.1,-.65],[-.65,-.05]].forEach(([dx,dy]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*.18, fill: 'rgba(220,255,190,.22)' }, g));
-  // blossoms (ready) and fruit (beta)
-  if (i.stage === 'ready') [[-.75,.25],[.7,-.3],[.2,.55],[-.2,-.7],[.85,.35],[-.55,-.45]].forEach(([dx,dy]) => {
-    el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: 3, fill: '#ffd1e3' }, g);
-    el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: 1.1, fill: '#ffe680' }, g); });
+  const tips = [[-.95,-.05],[-.6,-.8],[-.1,-1.05],[.45,-.85],[.95,-.15],[-.45,.25],[.5,.2]];
+  const bare = i.stage === 'discussing' || i.stage === 'approved';
+  tips.forEach(([dx,dy], k) => {
+    const sy = -t.h * (.72 + (k % 3) * .08);
+    el('path', { d: `M0 ${sy} Q${dx*t.r*.35} ${cy + dy*t.r*.4 + 6} ${dx*t.r} ${cy + dy*t.r}`, stroke: '#6a4428',
+      'stroke-width': bare ? 2.2 : 2.6, fill: 'none', 'stroke-linecap': 'round' }, g);
+    if (bare) el('path', { d: `M${dx*t.r*.7} ${cy + dy*t.r*.75} l${dx*6} -6`, stroke: '#6a4428', 'stroke-width': 1.2, fill: 'none', 'stroke-linecap': 'round' }, g);
+  });
+  if (i.stage === 'approved')   // buds and a few first leaves at the tips
+    tips.forEach(([dx,dy], k) => { const x = dx*t.r, y = cy + dy*t.r;
+      el('ellipse', { cx: x, cy: y - 2, rx: 2.6, ry: 3.6, fill: '#8fcf5e', transform: `rotate(${dx*30} ${x} ${y})` }, g);
+      if (k % 2) el('ellipse', { cx: x + 4, cy: y + 2, rx: 4, ry: 2, fill: '#7bbf52', transform: `rotate(-25 ${x+4} ${y+2})` }, g); });
+  if (!bare) {
+    // crown: clusters of leaves, a dark layer underneath for depth
+    const blobs = [[0,0,1],[-.6,.2,.72],[.6,.2,.72],[-.35,-.45,.7],[.35,-.45,.7],[0,.4,.7],[-.8,-.15,.5],[.8,-.15,.5]];
+    blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r + 2, cy: cy + dy*t.r + 4, r: t.r*k*.72, fill: '#2f5a28' }, g));
+    blobs.forEach(([dx,dy,k]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*k*.7, fill: crownFill }, g));
+    [[-.4,-.5],[.1,-.65],[-.65,-.05]].forEach(([dx,dy]) => el('circle', { cx: dx*t.r, cy: cy + dy*t.r, r: t.r*.18, fill: 'rgba(220,255,190,.22)' }, g));
+  }
   if (i.stage === 'beta') {
     const fr = grad(defs, 'r', [[0, '#ff8a7a'], [.6, '#e0302a'], [1, '#a81c18']], { cx: .35, cy: .35 });
     [[-.8,.3],[.75,-.25],[.3,.6],[-.3,-.7],[.85,.45],[-.6,-.35]].forEach(([dx,dy]) => {
@@ -303,7 +303,7 @@ function tree(parent, i, t, defs, crownFill, n) {
     el('circle', { cx: t.r * .9, cy: 0, r: 4, fill: fr }, parent);   // one already fell
   }
   // symbol in a soft halo, name right under it
-  el('circle', { cx: 0, cy: cy - 3, r: t.r * .48, fill: 'rgba(255,255,240,.35)' }, g);
+  el('circle', { cx: 0, cy: cy - 3, r: t.r * .48, fill: bare ? 'rgba(255,255,245,.75)' : 'rgba(255,255,240,.35)' }, g);
   txt(g, i.icon, { class: 'sym2', x: 0, y: cy - 3, 'font-size': Math.max(14, t.r * .75) });
   tag(g, i.name, 0, cy + t.r * .42 + 6);
 }

@@ -15,7 +15,8 @@
  *   GEMINI_API_KEY    – from Google AI Studio
  *   INBOX_FOLDER_ID   – the Drive folder that receives recordings
  *   GEMINI_MODEL      – optional, default below; other Flash models are tried if it is busy
- *   IDEAS_FILE_ID     – the ideas.json file (05_System) that the brain view reads
+ *   IDEAS_FILE_ID     – the old ideas.json in 05_System; its folder is where ideas/ is looked for
+ *   SYSTEM_FOLDER_ID  – optional: the 05_System folder, if IDEAS_FILE_ID is ever gone
  */
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -23,11 +24,72 @@ const PENDING_PREFIX = '⏳ ';
 const TZ = 'Asia/Jerusalem';
 
 /**
- * The ideas store. Claude can only create Drive files, not edit them, so every save is a new
- * "ideas.json" (the previous one is renamed into a history folder). Read the newest one;
- * IDEAS_FILE_ID is the fallback.
+ * The ideas store: one Markdown file per idea in 05_System/ideas ("i-0007 name.md").
+ * Claude can only create Drive files, not edit them, so a save is a new file; until the old
+ * version is moved to ideas/history, the newest file of each id wins.
+ * File format (the lines this reader needs):
+ *   # 🧗 name
+ *   id: i-0007 | אזור: fun | שלב: discussing | עודכן: 2026-11-28
+ *   קשור ל: i-0012, i-0003
+ *   **מטרה:** …   **מצב:** …   **חסר:** …
+ * Before the first migration there is no ideas folder; then the old ideas.json is read.
  */
 function readIdeas_() {
+  const system = prop_('SYSTEM_FOLDER_ID', '')
+    ? DriveApp.getFolderById(prop_('SYSTEM_FOLDER_ID'))
+    : DriveApp.getFileById(prop_('IDEAS_FILE_ID')).getParents().next();
+  const dirs = system.getFoldersByName('ideas');
+  if (!dirs.hasNext()) return readIdeasJson_();
+
+  const newest = {};                       // id -> newest file
+  const files = dirs.next().getFiles();    // direct children only: history/ is skipped
+  while (files.hasNext()) {
+    const f = files.next();
+    const m = f.getName().match(/^(i-\d+)/);
+    if (!m || f.isTrashed() || !/\.md$/i.test(f.getName())) continue;
+    if (!newest[m[1]] || f.getDateCreated() > newest[m[1]].getDateCreated()) newest[m[1]] = f;
+  }
+  const ideas = [], warnings = [];
+  Object.keys(newest).sort().forEach(id => {
+    const idea = parseIdeaMd_(newest[id].getBlob().getDataAsString('UTF-8'));
+    if (idea && idea.id && idea.region && idea.stage) ideas.push(idea);
+    else warnings.push(newest[id].getName());
+  });
+  return { ideas, warnings, updatedAt: new Date().toISOString() };
+}
+
+function parseIdeaMd_(text) {
+  const lines = text.split(/\r?\n/);
+  const title = (lines.find(l => /^#\s/.test(l)) || '').replace(/^#\s+/, '').trim();
+  const sp = title.indexOf(' ');
+  const field = label => {
+    const re = new RegExp('^\\*\\*' + label + ':?\\*\\*:?\\s*(.*)$');
+    for (const l of lines) { const m = l.trim().match(re); if (m) return m[1].trim(); }
+    return '';
+  };
+  const meta = {};
+  const metaLine = lines.find(l => /^id:/.test(l.trim())) || '';
+  metaLine.split('|').forEach(part => {
+    const i = part.indexOf(':');
+    if (i > 0) meta[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+  });
+  const linked = (lines.find(l => /^קשור ל:/.test(l.trim())) || '').replace(/^.*?:/, '');
+  return {
+    id: meta['id'],
+    icon: sp > 0 ? title.slice(0, sp) : '💡',
+    name: sp > 0 ? title.slice(sp + 1) : title,
+    region: meta['אזור'],
+    stage: meta['שלב'],
+    updatedAt: meta['עודכן'] || '',
+    goal: field('מטרה'),
+    description: field('מצב'),
+    missing: field('חסר'),
+    chains: (linked.match(/i-\d+/g) || []).map(to => ({ to })),
+  };
+}
+
+/** The old single-file store, used only until the first migration creates ideas/. */
+function readIdeasJson_() {
   let newest = null;
   const it = DriveApp.getFilesByName('ideas.json');
   while (it.hasNext()) {

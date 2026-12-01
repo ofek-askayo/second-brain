@@ -71,9 +71,9 @@
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
       <div id="pending"></div>
-      <div id="ver">v11</div>
+      <div id="ver">v12</div>
     </div>
-    <button class="small" id="brainBtn" title="עולם הרעיונות">🧠</button>
+    <div style="display:flex;gap:8px"><button class="small" id="meetBtn" title="פגישה קולית">🎧</button><button class="small" id="brainBtn" title="הפרויקטים">🗂️</button></div>
   </div>
 
   <button class="big" id="pauseBtn" disabled><span class="icon" id="pauseIcon">⏸</span><span id="pauseLabel">השהיה</span></button>
@@ -331,20 +331,26 @@ $('cfgSave').onclick = async () => {
 $('pauseBtn').onclick = togglePause;
 $('mainBtn').onclick = () => active() ? stopAndSave() : startRecording();
 $('trashBtn').onclick = trash;
-// The brain opens the idea world. The open recording is dropped; if it is longer than a few seconds, ask first.
-$('brainBtn').onclick = () => {
+// 🗂️ opens the projects, 🎧 the voice meetup. The open recording is dropped; if it is longer than a few seconds, ask first.
+function leaveTo(go, what) {
   buzz(40);
   const ms = elapsed + (state === 'recording' ? Date.now() - tickStart : 0);
-  if (active() && ms > 3000 && !confirm('ההקלטה הפתוחה תימחק. לעבור לעולם הרעיונות?')) return;
+  if (active() && ms > 3000 && !confirm('ההקלטה הפתוחה תימחק. לעבור ל' + what + '?')) return;
   if (active()) { discard = true; finish(); }
-  location.href = 'world.html';
-};
+  go();
+}
+$('brainBtn').onclick = () => leaveTo(() => location.href = 'projects.html', 'פרויקטים');
+// The meetup link is saved on the projects screen; without it, go there to set it.
+$('meetBtn').onclick = () => leaveTo(async () => {
+  const u = await kvGet('meetupUrl').catch(() => null);
+  location.href = u || 'projects.html#meet';
+}, 'פגישה');
 
 // Record by itself only when the app is opened from zero, not when coming back from the idea world.
 function freshOpen() {
   const nav = performance.getEntriesByType('navigation')[0];
   if (nav && (nav.type === 'back_forward' || nav.type === 'reload')) return false;
-  return !/[?&]idle/.test(location.search) && !/world\.html/.test(document.referrer);
+  return !/[?&]idle/.test(location.search) && !/(world|projects)\.html/.test(document.referrer);
 }
 // A page restored from the back/forward cache keeps its old state: make sure it is idle.
 window.addEventListener('pageshow', e => { if (e.persisted && !active()) render(''); });

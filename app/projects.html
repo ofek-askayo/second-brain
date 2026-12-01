@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>הפרויקטים</title>
+<meta name="theme-color" content="#f4f1ea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<script src="store.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#f4f1ea;color:#2b2a33}
+  body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 90px)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}
+  header h1{margin:0;font-size:20px}
+  #note{margin:4px 16px;font-size:13px;color:#888;min-height:1em}
+  #ver{position:fixed;bottom:6px;left:8px;font-size:11px;opacity:.4}
+
+  .row{margin:4px 0 12px}
+  .row h3{margin:8px 16px 4px;font-size:16px}
+  .strip{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 10px;scroll-snap-type:x mandatory}
+  .tile{flex:0 0 128px;min-height:146px;background:#fff;border-radius:18px;box-shadow:0 2px 6px rgba(0,0,0,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;scroll-snap-align:start;cursor:pointer;padding:10px 6px;border:0;font:inherit;color:inherit}
+  .tile .nm{font-size:13px;font-weight:700;text-align:center}
+  .tok{position:relative;width:64px;height:64px}
+  .tok svg{position:absolute;inset:0}
+  .tok .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px}
+
+  /* the two round buttons at the bottom */
+  .fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:64px;border-radius:50%;border:0;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer;z-index:10}
+  #meet{left:18px;background:#3b5bdb;color:#fff}
+  #rec{right:18px;background:#fff}
+  #meet small{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:11px;color:#3b5bdb;white-space:nowrap;font-weight:700}
+
+  /* project page */
+  #page{position:fixed;inset:0;background:#f4f1ea;overflow:auto;z-index:20;transform:translateY(100%);transition:transform .3s ease;padding-bottom:40px}
+  body.page #page{transform:none}
+  #page .x{position:fixed;top:12px;left:12px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2}
+  .hd{display:flex;align-items:center;gap:14px;padding:20px 16px 6px}
+  .hd .big{font-size:48px}
+  .hd h2{margin:0;font-size:22px}
+  .chip{display:inline-block;margin-top:4px;background:#fff;border-radius:99px;padding:3px 10px;font-size:13px}
+  .track{display:flex;padding:14px 4px 4px}
+  .st{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;position:relative;font-size:10px;line-height:1.2;color:#888;text-align:center}
+  .st::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:4px;background:#e2ddd2}
+  .st:first-child::before{display:none}
+  .st.d::before,.st.c::before{background:#7c95f0}
+  .st .b{width:30px;height:30px;border-radius:50%;background:#e2ddd2;display:flex;align-items:center;justify-content:center;z-index:1;font-size:15px;margin-bottom:4px}
+  .st.d .b{background:#c9d3fb}.st.c .b{background:#3b5bdb;box-shadow:0 0 0 6px rgba(59,91,219,.2)}
+  .st.c{color:#2b2a33;font-weight:700}
+  .box{margin:10px 16px;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.05);line-height:1.5}
+  .box .k{font-size:20px;margin-left:8px}
+  .links{display:flex;flex-wrap:wrap;gap:8px;margin:6px 16px}
+  .links button{border:0;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .soon{margin:14px 16px;color:#999;font-size:13px;border:2px dashed #e2ddd2;border-radius:14px;padding:10px}
+
+  /* meetup link dialog */
+  #dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+  body.dlg #dlg{display:flex}
+  #dlg .in{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:420px}
+  #dlg h3{margin:0 0 8px}
+  #dlg p{margin:6px 0;font-size:14px;line-height:1.5;color:#555}
+  #dlg input{width:100%;padding:12px;border-radius:12px;border:1px solid #ddd;font:inherit;direction:ltr;margin:8px 0}
+  #dlg .btns{display:flex;gap:8px}
+  #dlg button{flex:1;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:700}
+  #dlg .ok{background:#3b5bdb;color:#fff}
+</style>
+</head>
+<body>
+<header><h1>הפרויקטים</h1></header>
+<div id="note"></div>
+<main id="rows"></main>
+
+<button class="fab" id="meet" aria-label="פגישה קולית">🎧<small>פגישה</small></button>
+<button class="fab" id="rec" aria-label="הקלטה חדשה">🎙️</button>
+
+<div id="page"><button class="x" onclick="history.back()">✕</button><div id="pageIn"></div></div>
+
+<div id="dlg"><div class="in">
+  <h3>🎧 קישור לפגישה</h3>
+  <p>פותחים באפליקציית Claude את הפרויקט "Brain Meetup", לוחצים על שיתוף או מעתיקים את הקישור שלו (מתחיל ב-claude.ai/project), ומדביקים כאן. עושים את זה פעם אחת.</p>
+  <input id="dlgUrl" placeholder="https://claude.ai/project/..." inputmode="url">
+  <div class="btns"><button class="ok" id="dlgSave">שמירה</button><button id="dlgCancel">ביטול</button></div>
+</div></div>
+<div id="ver">v12</div>
+
+<script>
+// Stages, from the most mature down. Recycle is not shown.
+const ROWS = [
+  { key: 'beta',       name: 'גרסת בטא',     ic: '🍎', col: '#d9480f' },
+  { key: 'ready',      name: 'מוכן לאישור',  ic: '🌸', col: '#d6336c' },
+  { key: 'approved',   name: 'אושר עקרונית', ic: '🌳', col: '#2b8a3e' },
+  { key: 'discussing', name: 'בתהליך',       ic: '🌿', col: '#74b816' },
+  { key: 'raw',        name: 'זרעים',        ic: '🌱', col: '#a68a64' }
+];
+const BY = Object.fromEntries(ROWS.map((r, i) => [r.key, Object.assign({ i }, r)]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let IDEAS = [], byId = {};
+
+// The ring shows how far up the maturity ladder the project is.
+function tok(p) {
+  const r = BY[p.stage], frac = (4 - r.i) / 4, c = 2 * Math.PI * 28;
+  return `<div class="tok"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#ece7dc" stroke-width="5"/>
+    <circle cx="32" cy="32" r="28" fill="none" stroke="${r.col}" stroke-width="5" stroke-linecap="round"
+    stroke-dasharray="${c * frac} ${c}" transform="rotate(-90 32 32)"/></svg><div class="ic">${esc(p.icon)}</div></div>`;
+}
+
+function draw() {
+  let h = '';
+  ROWS.forEach(r => {
+    const items = IDEAS.filter(p => p.stage === r.key);
+    if (!items.length) return;
+    h += `<section class="row"><h3>${r.ic} ${r.name}</h3><div class="strip">` +
+      items.map(p => `<button class="tile" data-id="${esc(p.id)}">${tok(p)}<div class="nm">${esc(p.name)}</div></button>`).join('') +
+      `</div></section>`;
+  });
+  $('rows').innerHTML = h;
+}
+$('rows').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openPage(t.dataset.id); });
+
+function openPage(id) {
+  const p = byId[id]; if (!p) return;
+  const r = BY[p.stage];
+  const ladder = ROWS.slice().reverse();   // seed → beta, right to left
+  const track = `<div class="track">${ladder.map(s => {
+    const cls = s.i > r.i ? 'd' : s.i === r.i ? 'c' : '';
+    return `<div class="st ${cls}"><div class="b">${s.ic}</div>${s.name}</div>`;
+  }).join('')}</div>`;
+  const links = (p.chains || []).map(c => byId[c.to]).filter(Boolean)
+    .map(q => `<button data-id="${esc(q.id)}">${esc(q.icon)} ${esc(q.name)}</button>`).join('');
+  $('pageIn').innerHTML =
+    `<div class="hd"><span class="big">${esc(p.icon)}</span><div><h2>${esc(p.name)}</h2><span class="chip">${r.ic} ${r.name}</span></div></div>` +
+    track +
+    (p.goal ? `<div class="box"><span class="k">🎯</span>${esc(p.goal)}</div>` : '') +
+    (p.description ? `<div class="box"><span class="k">📍</span>${esc(p.description)}</div>` : '') +
+    (p.missing ? `<div class="box"><span class="k">🧩</span>${esc(p.missing)}</div>` : '') +
+    (links ? `<div class="links">🔗 ${links}</div>` : '') +
+    `<div class="soon">שלבים, שערים, רכיבים ו-💬 יופיעו כאן אחרי שנגדיר אותם בפגישה.</div>`;
+  $('pageIn').querySelectorAll('.links button').forEach(b => b.onclick = () => { history.back(); setTimeout(() => openPage(b.dataset.id), 320); });
+  $('page').scrollTop = 0;
+  document.body.classList.add('page');
+  history.pushState({ page: id }, '');
+}
+addEventListener('popstate', () => { document.body.classList.remove('page', 'dlg'); });
+
+// 🎧 opens the "Brain Meetup" project in the Claude app. The link is saved once, on this phone.
+// A long press changes it.
+async function askLink() {
+  $('dlgUrl').value = (await kvGet('meetupUrl').catch(() => '')) || '';
+  document.body.classList.add('dlg');
+}
+$('dlgSave').onclick = async () => {
+  const u = $('dlgUrl').value.trim();
+  if (!/^https:\/\/claude\.ai\//.test(u)) { $('dlgUrl').focus(); return; }
+  await kvSet('meetupUrl', u);
+  document.body.classList.remove('dlg');
+};
+$('dlgCancel').onclick = () => document.body.classList.remove('dlg');
+let pressT = null, longPress = false;
+$('meet').addEventListener('pointerdown', () => { longPress = false; pressT = setTimeout(() => { longPress = true; askLink(); }, 700); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('meet').addEventListener(ev, () => clearTimeout(pressT)));
+$('meet').addEventListener('click', async () => {
+  if (longPress) return;
+  const u = await kvGet('meetupUrl').catch(() => null);
+  if (u) location.href = u; else askLink();
+});
+$('meet').addEventListener('contextmenu', e => e.preventDefault());
+
+if (location.hash === '#meet') { history.replaceState(null, '', location.pathname); askLink(); }
+$('rec').onclick = () => location.href = './?idle';
+const note = s => $('note').textContent = s;
+
+function useData(data) {
+  IDEAS = (data.ideas || []).filter(i => BY[i.stage]);
+  byId = Object.fromEntries(IDEAS.map(i => [i.id, i]));
+  draw();
+}
+// Show the last copy at once (works offline), then ask the backend for a fresh one.
+(async () => {
+  const cached = await kvGet('ideasCache').catch(() => null);
+  if (cached) useData(cached.data);
+  const cfg = await kvGet('config').catch(() => null);
+  if (!cfg || !cfg.url || !cfg.secret) { note('הדרייב לא מחובר. אפשר לחבר במסך ההקלטה עם ‎#setup'); return; }
+  if (!cached) note('טוען…');
+  try {
+    const out = await (await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret: cfg.secret, action: 'ideas' }) })).json();
+    if (!out.ok) throw new Error(out.error || 'server error');
+    await kvSet('ideasCache', { at: Date.now(), data: out.ideas });
+    useData(out.ideas);
+    note(IDEAS.length ? '' : 'עוד אין פרויקטים. הם יופיעו אחרי הפגישה הראשונה');
+  } catch (e) {
+    note(cached ? 'אין חיבור: מוצג המצב מ-' + new Date(cached.at).toLocaleDateString('he-IL') : 'לא הצלחתי לטעון: ' + e.message);
+  }
+})();
+</script>
+</body>
+</html>

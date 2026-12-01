@@ -96,7 +96,25 @@ function parseIdeaMd_(text) {
     description: field('מצב'),
     missing: field('חסר'),
     chains: (linked.match(/i-\d+/g) || []).map(to => ({ to })),
+    deep: deepDives_(lines),
   };
+}
+
+/**
+ * "## לשבת לעומק": topics the meetup left for a longer session, up to 3 per idea.
+ *   "- 2026-12-05: the question | כבר אמרנו: what was already said"
+ */
+function deepDives_(lines) {
+  const out = [];
+  let inside = false;
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (/^##\s/.test(l)) { inside = /^##\s*לשבת לעומק/.test(l); continue; }
+    if (!inside) continue;
+    const m = l.match(/^-\s*(\d{4}-\d{2}-\d{2})?:?\s*([^|]+?)\s*(?:\|\s*(?:כבר אמרנו:)?\s*(.*))?$/);
+    if (m && m[2]) out.push({ at: m[1] || '', q: m[2].trim(), said: (m[3] || '').trim() });
+  }
+  return out.slice(0, 3);
 }
 
 /**

@@ -22,6 +22,10 @@
   .strip{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 10px;scroll-snap-type:x mandatory}
   .tile{flex:0 0 128px;min-height:146px;background:#fff;border-radius:18px;box-shadow:0 2px 6px rgba(0,0,0,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;scroll-snap-align:start;cursor:pointer;padding:10px 6px;border:0;font:inherit;color:inherit}
   .tile .nm{font-size:13px;font-weight:700;text-align:center}
+  .tile.deep{flex-basis:220px;min-height:0;align-items:flex-start;justify-content:flex-start;gap:6px;padding:12px 14px;text-align:start}
+  .tile.deep .q{font-size:14px;line-height:1.4}
+  .tile.deep small,.box.dp small{color:#8a8172;font-size:12px}
+  .box.dp{border-inline-start:4px solid #5c7cfa}
   .tok{position:relative;width:64px;height:64px}
   .tok svg{position:absolute;inset:0}
   .tok .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px}
@@ -123,7 +127,7 @@
   <div class="btns"><button class="ok" id="dlgSave">שמירה</button><button id="dlgCancel">ביטול</button></div>
 </div></div>
 <div id="sheet"><div class="in" id="sheetIn"></div></div>
-<div id="ver">v15</div>
+<div id="ver">v16</div>
 
 <script>
 // Stages, from the most mature down. Recycle is not shown.
@@ -153,6 +157,14 @@ function tok(p) {
 
 function draw() {
   let h = '';
+  // 🔎 topics a meetup left for a longer session, oldest first
+  const deep = [];
+  IDEAS.forEach(p => (p.deep || []).forEach(d => deep.push({ p, d })));
+  deep.sort((a, b) => (a.d.at || '9').localeCompare(b.d.at || '9'));
+  if (deep.length) h += `<section class="row"><h3>🔎 לשבת לעומק</h3><div class="strip">` +
+    deep.map(({ p, d }) => `<button class="tile deep" data-id="${esc(p.id)}"><b>${esc(p.icon)} ${esc(p.name)}</b>` +
+      `<div class="q">${esc(d.q)}</div>${d.at ? `<small>${esc(d.at)}</small>` : ''}</button>`).join('') +
+    `</div></section>`;
   ROWS.forEach(r => {
     const items = IDEAS.filter(p => p.stage === r.key);
     if (!items.length) return;
@@ -199,6 +211,8 @@ function openPage(id) {
     (p.goal ? `<div class="box"><span class="k">🎯</span>${esc(p.goal)}</div>` : '') +
     (p.description ? `<div class="box"><span class="k">📍</span>${esc(p.description)}</div>` : '') +
     (p.missing ? `<div class="box"><span class="k">🧩</span>${esc(p.missing)}</div>` : '') +
+    (p.deep || []).map(d => `<div class="box dp"><span class="k">🔎</span>${esc(d.q)}` +
+      `${d.said ? `<br><small>כבר אמרנו: ${esc(d.said)}</small>` : ''}${d.at ? ` <small>· ${esc(d.at)}</small>` : ''}</div>`).join('') +
     (links ? `<div class="links">🔗 ${links}</div>` : '') +
     compsHtml(key) + notesHtml(key, null);
   $('pageIn').querySelectorAll('.links button').forEach(b => b.onclick = () => { history.back(); setTimeout(() => openPage(b.dataset.id), 320); });

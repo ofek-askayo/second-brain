@@ -71,7 +71,7 @@
       <div><span id="dot" class="off"></span><span id="timer">0:00</span></div>
       <div id="status">פותח מיקרופון…</div>
       <div id="pending"></div>
-      <div id="ver">v15</div>
+      <div id="ver">v16</div>
     </div>
     <div style="display:flex;gap:8px"><button class="small" id="meetBtn" title="פגישה קולית">🎧</button><button class="small" id="brainBtn" title="הפרויקטים">🗂️</button></div>
   </div>
@@ -105,7 +105,7 @@
 //   is sent later (background sync, or the next time the app opens).
 // - Discard: the screen stays and the red button becomes a green ● "new recording".
 // - One-time setup screen: open the app with #setup.
-// - Only two small sounds: start and end.
+// - No sounds: start, pause and end only vibrate (the phone's own settings decide).
 // - Screen kept awake while recording; Bluetooth / headset media buttons:
 //   play/pause = pause/resume, next = stop & save.
 const $ = id => document.getElementById(id);
@@ -134,7 +134,7 @@ function render(note) {
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = state === 'recording' ? 'playing' : 'paused';
 }
 
-// ---- sounds: a small WAV built in code, played through an <audio> element ----
+// ---- a small WAV built in code: only the silent track for the media buttons ----
 function wavUrl(segments) {   // [frequencyHz, ms] segments, 0 Hz = silence
   const rate = 16000, total = segments.reduce((s, [, ms]) => s + Math.round(rate * ms / 1000), 0);
   const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
@@ -153,16 +153,6 @@ function wavUrl(segments) {   // [frequencyHz, ms] segments, 0 Hz = silence
   }
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
-const SOUNDS = { start: wavUrl([[880, 140]]), end: wavUrl([[660, 160]]) };
-function sound(name) {
-  return new Promise(res => {
-    const a = new Audio(SOUNDS[name]);
-    a.onended = res; a.onerror = res;
-    a.play().catch(e => { log('sound blocked: ' + e.name); res(); });
-    setTimeout(res, 600);
-  });
-}
-
 // ---- screen stays on while recording ----
 async function keepAwake() {
   try { wakeLock = await navigator.wakeLock.request('screen'); }
@@ -207,7 +197,6 @@ async function startRecording() {
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   recorder.onstop = onRecorderStop;
   buzz(120);
-  await sound('start');          // tone before recording starts, so it isn't captured
   recorder.start(1000);
   state = 'recording'; elapsed = 0; tickStart = Date.now(); startedAt = new Date().toISOString(); busy = false;
   clearInterval(timerId); timerId = setInterval(tick, 250);
@@ -235,7 +224,6 @@ function finish() {
   if (silent) silent.pause();
   releaseAwake();
   buzz([60, 60, 200]);
-  sound('end');
   render(discard ? '🗑 נמחקה' : '');
 }
 

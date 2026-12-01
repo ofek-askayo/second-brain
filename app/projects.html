@@ -67,7 +67,7 @@
 </style>
 </head>
 <body>
-<header><h1>הפרויקטים</h1></header>
+<header><h1>הפרויקטים</h1><button id="meetSet" style="border:0;background:#fff;border-radius:99px;padding:8px 12px;font:inherit;font-size:13px">🎧 קישור לפגישה</button></header>
 <div id="note"></div>
 <main id="rows"></main>
 
@@ -80,9 +80,10 @@
   <h3>🎧 קישור לפגישה</h3>
   <p>פותחים באפליקציית Claude את הפרויקט "Brain Meetup", לוחצים על שיתוף או מעתיקים את הקישור שלו (מתחיל ב-claude.ai/project), ומדביקים כאן. עושים את זה פעם אחת.</p>
   <input id="dlgUrl" placeholder="https://claude.ai/project/..." inputmode="url">
+  <p id="dlgErr" style="color:#e03131;min-height:1em;margin:0"></p>
   <div class="btns"><button class="ok" id="dlgSave">שמירה</button><button id="dlgCancel">ביטול</button></div>
 </div></div>
-<div id="ver">v12</div>
+<div id="ver">v13</div>
 
 <script>
 // Stages, from the most mature down. Recycle is not shown.
@@ -147,12 +148,15 @@ addEventListener('popstate', () => { document.body.classList.remove('page', 'dlg
 // 🎧 opens the "Brain Meetup" project in the Claude app. The link is saved once, on this phone.
 // A long press changes it.
 async function askLink() {
+  $('dlgErr').textContent = '';
   $('dlgUrl').value = (await kvGet('meetupUrl').catch(() => '')) || '';
   document.body.classList.add('dlg');
 }
 $('dlgSave').onclick = async () => {
-  const u = $('dlgUrl').value.trim();
-  if (!/^https:\/\/claude\.ai\//.test(u)) { $('dlgUrl').focus(); return; }
+  let u = $('dlgUrl').value.trim();
+  const m = u.match(/(https?:\/\/)?(www\.)?claude\.ai\/\S+/);   // also when pasted with extra text or without https
+  if (!m) { $('dlgErr').textContent = 'צריך קישור שמתחיל ב-claude.ai'; $('dlgUrl').focus(); return; }
+  u = m[0].replace(/^(https?:\/\/)?(www\.)?/, 'https://');
   await kvSet('meetupUrl', u);
   document.body.classList.remove('dlg');
 };
@@ -165,7 +169,8 @@ $('meet').addEventListener('click', async () => {
   const u = await kvGet('meetupUrl').catch(() => null);
   if (u) location.href = u; else askLink();
 });
-$('meet').addEventListener('contextmenu', e => e.preventDefault());
+$('meet').addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(pressT); longPress = true; askLink(); });
+$('meetSet').onclick = askLink;
 
 if (location.hash === '#meet') { history.replaceState(null, '', location.pathname); askLink(); }
 $('rec').onclick = () => location.href = './?idle';

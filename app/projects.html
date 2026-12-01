@@ -64,6 +64,45 @@
   #dlg .btns{display:flex;gap:8px}
   #dlg button{flex:1;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:700}
   #dlg .ok{background:#3b5bdb;color:#fff}
+
+  /* page header actions */
+  .acts{display:flex;gap:8px;margin:4px 16px 0}
+  .acts button{border:0;background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  /* components, VS style with fewer words */
+  h3.sub{margin:16px 16px 4px;font-size:15px;color:#666}
+  .comps{padding:0 16px 10px}
+  .comp{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 1px 4px rgba(0,0,0,.05);border-inline-start:5px solid #ccc;cursor:pointer}
+  .comp .t{display:flex;align-items:center;gap:8px}
+  .comp .t .ci{font-size:22px}.comp .t b{flex:1;font-size:15px}
+  .comp .t .nb{border:0;background:#f1efe9;border-radius:99px;padding:4px 9px;font:inherit;font-size:13px}
+  .comp .ln{font-size:13.5px;color:#555;margin:3px 0 6px}
+  .comp .m{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+  .comp .bar{width:70px;height:7px;border-radius:9px;background:#ece7dc;overflow:hidden}.comp .bar i{display:block;height:100%}
+  .comp .stars{color:#f2b705;letter-spacing:-1px}
+  .comp .tr{background:#fff3cd;border-radius:99px;padding:1px 8px}
+  .comp .nx{color:#666}
+  .comp .more{display:none;margin-top:8px;border-top:1px dashed #e2ddd2;padding-top:6px;font-size:13px;line-height:1.5}
+  .comp.open .more{display:block}
+  .comp .more ol{margin:0 0 6px;padding-inline-start:18px}
+  .comp .dec{color:#666}
+  .notes{margin:6px 0 0;padding:0;list-style:none;font-size:13px}
+  .notes li{background:#f6f4ee;border-radius:10px;padding:6px 8px;margin:4px 0}
+  .notes small{display:block;color:#999;font-size:11px}
+  /* bottom sheet for notes, edit and the long-press menu */
+  #sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;z-index:35}
+  body.sheet #sheet{display:flex}
+  #sheet .in{background:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);width:100%;max-height:85vh;overflow:auto}
+  #sheet h3{margin:0 0 10px}
+  #sheet label{display:block;font-size:13px;color:#777;margin:8px 0 3px}
+  #sheet input,#sheet textarea,#sheet select{width:100%;padding:10px;border-radius:12px;border:1px solid #ddd;font:inherit}
+  #sheet textarea{min-height:90px}
+  #sheet .btns{display:flex;gap:8px;margin-top:12px}
+  #sheet .btns button,#sheet .menu button{flex:1;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:700;background:#f1efe9}
+  #sheet .ok{background:#3b5bdb!important;color:#fff}
+  #sheet .menu{display:flex;flex-direction:column;gap:8px}
+  #sheet .menu button{text-align:right}
+  #sheet .regions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #sheet .danger{color:#c92a2a}
 </style>
 </head>
 <body>
@@ -83,7 +122,8 @@
   <p id="dlgErr" style="color:#e03131;min-height:1em;margin:0"></p>
   <div class="btns"><button class="ok" id="dlgSave">שמירה</button><button id="dlgCancel">ביטול</button></div>
 </div></div>
-<div id="ver">v14</div>
+<div id="sheet"><div class="in" id="sheetIn"></div></div>
+<div id="ver">v15</div>
 
 <script>
 // Stages, from the most mature down. Recycle is not shown.
@@ -97,7 +137,11 @@ const ROWS = [
 const BY = Object.fromEntries(ROWS.map((r, i) => [r.key, Object.assign({ i }, r)]));
 const $ = id => document.getElementById(id);
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let IDEAS = [], byId = {};
+let IDEAS = [], byId = {}, PROJ = {};
+const REGIONS = { build: '🛠️ בנייה', learn: '📚 למידה', self: '🫀 אני', fun: '🎨 כיף', life: '🧭 לחיות' };
+const STAGE_NAMES = { raw: '🌱 זרע', discussing: '🌿 בתהליך', approved: '🌳 אושר עקרונית', ready: '🌸 מוכן לאישור', beta: '🍎 גרסת בטא', recycle: '🗑 סל מיחזור' };
+const TYPE_COL = { manager: '#3b5bdb', skill: '#2b8a3e', agent: '#c92a2a', tool: '#495057', group: '#b08900' };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // The ring shows how far up the maturity ladder the project is.
 function tok(p) {
@@ -118,11 +162,29 @@ function draw() {
   });
   $('rows').innerHTML = h;
 }
-$('rows').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openPage(t.dataset.id); });
+// Tap opens the project; a long press opens the menu (edit, move to another region, recycle).
+let tileT = null, tileLong = false;
+$('rows').addEventListener('pointerdown', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  tileLong = false; clearTimeout(tileT);
+  tileT = setTimeout(() => { tileLong = true; if (navigator.vibrate) navigator.vibrate(30); tileMenu(t.dataset.id); }, 600);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('rows').addEventListener(ev, () => clearTimeout(tileT)));
+$('rows').addEventListener('scroll', () => clearTimeout(tileT), true);
+$('rows').addEventListener('contextmenu', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  e.preventDefault(); clearTimeout(tileT); if (!tileLong) { tileLong = true; tileMenu(t.dataset.id); }
+});
+$('rows').addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  if (tileLong) { tileLong = false; return; }
+  openPage(t.dataset.id);
+});
 
 function openPage(id) {
   const p = byId[id]; if (!p) return;
   const r = BY[p.stage];
+  const key = projKey(p);   // a big project's own key (e.g. visual-study), or the idea id
   const ladder = ROWS.slice().reverse();   // seed → beta, right to left
   const track = `<div class="track">${ladder.map(s => {
     const cls = s.i > r.i ? 'd' : s.i === r.i ? 'c' : '';
@@ -132,18 +194,183 @@ function openPage(id) {
     .map(q => `<button data-id="${esc(q.id)}">${esc(q.icon)} ${esc(q.name)}</button>`).join('');
   $('pageIn').innerHTML =
     `<div class="hd"><span class="big">${esc(p.icon)}</span><div><h2>${esc(p.name)}</h2><span class="chip">${r.ic} ${r.name}</span></div></div>` +
+    `<div class="acts"><button data-act="edit">✏️ עריכה</button><button data-act="note">💬 הערה${countBadge(key, null)}</button></div>` +
     track +
     (p.goal ? `<div class="box"><span class="k">🎯</span>${esc(p.goal)}</div>` : '') +
     (p.description ? `<div class="box"><span class="k">📍</span>${esc(p.description)}</div>` : '') +
     (p.missing ? `<div class="box"><span class="k">🧩</span>${esc(p.missing)}</div>` : '') +
     (links ? `<div class="links">🔗 ${links}</div>` : '') +
-    `<div class="soon">שלבים, שערים, רכיבים ו-💬 יופיעו כאן אחרי שנגדיר אותם בפגישה.</div>`;
+    compsHtml(key) + notesHtml(key, null);
   $('pageIn').querySelectorAll('.links button').forEach(b => b.onclick = () => { history.back(); setTimeout(() => openPage(b.dataset.id), 320); });
+  $('pageIn').querySelector('[data-act=edit]').onclick = () => editSheet(id);
+  $('pageIn').querySelector('[data-act=note]').onclick = () => noteSheet(key, null, p.name);
+  $('pageIn').querySelectorAll('.comp').forEach(c => c.onclick = e => {
+    if (e.target.closest('.nb')) { const cc = compById(key, c.dataset.c); noteSheet(key, cc.id, cc.name); return; }
+    c.classList.toggle('open');
+  });
   $('page').scrollTop = 0;
-  document.body.classList.add('page');
-  history.pushState({ page: id }, '');
+  if (!document.body.classList.contains('page')) { document.body.classList.add('page'); history.pushState({ page: id }, ''); }
+  CUR = id;
 }
-addEventListener('popstate', () => { document.body.classList.remove('page', 'dlg'); });
+let CUR = null;
+addEventListener('popstate', () => {
+  if (document.body.classList.contains('sheet')) { document.body.classList.remove('sheet'); return; }
+  document.body.classList.remove('page', 'dlg'); CUR = null;
+});
+
+/* ---------- components (from "<key>.components.json") ---------- */
+function projKey(p) {
+  for (const k in PROJ) {
+    const x = PROJ[k];
+    if (x && x.components && (k === p.id || (x.title || '').trim().toLowerCase() === p.name.trim().toLowerCase())) return k;
+  }
+  return p.id;
+}
+const compById = (key, cid) => ((PROJ[key] || {}).components || []).find(c => c.id === cid);
+function notesOf(key, comp) {
+  const saved = (PROJ[key] || {}).notes || [];
+  const waiting = OUT.filter(o => o.type === 'note' && o.key === key).map(o => ({ at: '⬆ ממתין', comp: o.comp, text: o.text }));
+  return saved.concat(waiting).filter(n => (n.comp || null) === (comp || null));
+}
+const countBadge = (key, comp) => { const n = notesOf(key, comp).length; return n ? ' ' + n : ''; };
+function notesHtml(key, comp) {
+  const ns = notesOf(key, comp);
+  return ns.length ? `<ul class="notes" style="margin:8px 16px">${ns.map(n => `<li>${esc(n.text)}<small>${esc(n.at)}</small></li>`).join('')}</ul>` : '';
+}
+function compsHtml(key) {
+  const cs = (PROJ[key] || {}).components || [];
+  if (!cs.length) return '';
+  const kids = pid => cs.filter(c => (c.parent || null) === pid).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const card = (c, depth) => {
+    const stars = c.ofek == null ? '' : `<span class="stars">${'★'.repeat(Math.round(c.ofek / 2))}${'☆'.repeat(5 - Math.round(c.ofek / 2))}</span>`;
+    const bar = c.ready == null ? '' : `<span class="bar"><i style="width:${c.ready * 10}%;background:${TYPE_COL[c.type] || '#888'}"></i></span>`;
+    const tr = c.training ? `<span class="tr">🎯 ${c.training.done}/${c.training.of}</span>` : '';
+    const nx = c.next ? `<span class="nx">${c.next.who === 'ofek' ? '👤' : '🤖'} ${esc(c.next.text)}</span>` : '';
+    const ns = notesOf(key, c.id);
+    return `<div class="comp" data-c="${esc(c.id)}" style="border-inline-start-color:${TYPE_COL[c.type] || '#ccc'};margin-inline-start:${depth * 14}px">
+      <div class="t"><span class="ci">${esc(c.icon || '•')}</span><b>${esc(c.name)}</b><button class="nb">💬${ns.length ? ' ' + ns.length : ''}</button></div>
+      ${c.line ? `<div class="ln">${esc(c.line)}</div>` : ''}
+      <div class="m">${bar}${stars}${tr}${nx}</div>
+      <div class="more">${(c.does || []).length ? `<ol>${c.does.map(d => `<li>${esc(d)}</li>`).join('')}</ol>` : ''}
+        ${(c.decisions || []).map(d => `<div class="dec">⚖️ ${esc(d)}</div>`).join('')}
+        ${ns.length ? `<ul class="notes">${ns.map(n => `<li>${esc(n.text)}<small>${esc(n.at)}</small></li>`).join('')}</ul>` : ''}</div>
+    </div>`;
+  };
+  const walk = (pid, depth) => kids(pid).map(c => card(c, depth) + walk(c.id, depth + 1)).join('');
+  return `<h3 class="sub">רכיבים</h3><div class="comps">${walk(null, 0)}</div>`;
+}
+
+/* ---------- bottom sheet: 💬, ✏️ and the long-press menu ---------- */
+function sheet(html) {
+  $('sheetIn').innerHTML = html;
+  if (!document.body.classList.contains('sheet')) { document.body.classList.add('sheet'); history.pushState({ sheet: 1 }, ''); }
+}
+const closeSheet = () => { if (document.body.classList.contains('sheet')) history.back(); };
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+function noteSheet(key, comp, title) {
+  sheet(`<h3>💬 ${esc(title)}</h3>${notesHtml(key, comp).replace('margin:8px 16px', 'margin:0 0 8px')}
+    <textarea id="nText" placeholder="מה לזכור, לשנות או לשאול"></textarea>
+    <div class="btns"><button class="ok" id="nSave">שמירה</button><button id="nCancel">ביטול</button></div>`);
+  $('nText').focus();
+  $('nCancel').onclick = closeSheet;
+  $('nSave').onclick = () => {
+    const text = $('nText').value.trim(); if (!text) return;
+    enqueue({ type: 'note', key, comp, text, noteId: uid() });
+    closeSheet(); setTimeout(() => CUR && openPage(CUR), 50);
+  };
+}
+
+function editSheet(id) {
+  const p = byId[id];
+  const opt = (obj, cur) => Object.keys(obj).map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${obj[k]}</option>`).join('');
+  sheet(`<h3>✏️ עריכה</h3>
+    <label>סמל ושם</label><div style="display:flex;gap:8px"><input id="eIcon" style="width:64px;text-align:center" value="${esc(p.icon)}"><input id="eName" value="${esc(p.name)}"></div>
+    <label>שלב</label><select id="eStage">${opt(STAGE_NAMES, p.stage)}</select>
+    <label>אזור</label><select id="eRegion">${opt(REGIONS, p.region)}</select>
+    <label>🎯 מטרה</label><input id="eGoal" maxlength="60" value="${esc(p.goal)}">
+    <label>📍 מצב</label><textarea id="eDesc" maxlength="300">${esc(p.description)}</textarea>
+    <label>🧩 מה חסר</label><input id="eMissing" maxlength="60" value="${esc(p.missing)}">
+    <div class="btns"><button class="ok" id="eSave">שמירה</button><button id="eCancel">ביטול</button></div>`);
+  $('eCancel').onclick = closeSheet;
+  $('eSave').onclick = () => {
+    const now = { icon: $('eIcon').value.trim(), name: $('eName').value.trim(), stage: $('eStage').value, region: $('eRegion').value,
+      goal: $('eGoal').value.trim(), description: $('eDesc').value.trim(), missing: $('eMissing').value.trim() };
+    const fields = {};
+    for (const k in now) if (now[k] !== (p[k] || '') && !(k === 'icon' && !now[k]) && !(k === 'name' && !now[k])) fields[k] = now[k];
+    closeSheet();
+    if (Object.keys(fields).length) applyEdit(id, fields);
+  };
+}
+
+function tileMenu(id) {
+  const p = byId[id]; if (!p) return;
+  sheet(`<h3>${esc(p.icon)} ${esc(p.name)}</h3><div class="menu">
+    <button id="mEdit">✏️ עריכה</button>
+    <button id="mMove">🧭 העברה לאזור אחר</button>
+    <button id="mDel" class="danger">🗑 לסל המיחזור</button>
+    <button id="mCancel">ביטול</button></div>`);
+  $('mCancel').onclick = closeSheet;
+  $('mEdit').onclick = () => editSheet(id);
+  $('mMove').onclick = () => {
+    sheet(`<h3>🧭 לאן להעביר?</h3><div class="regions">${Object.keys(REGIONS).filter(k => k !== p.region)
+      .map(k => `<button data-r="${k}">${REGIONS[k]}</button>`).join('')}</div><div class="btns"><button id="rCancel">ביטול</button></div>`);
+    $('rCancel').onclick = closeSheet;
+    $('sheetIn').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { closeSheet(); applyEdit(id, { region: b.dataset.r }); });
+  };
+  $('mDel').onclick = () => {
+    if (!confirm('להעביר את "' + p.name + '" לסל המיחזור? מחיקה סופית רק בפגישה.')) return;
+    closeSheet(); applyEdit(id, { stage: 'recycle' });
+  };
+}
+
+// The change shows at once on this phone, and goes to Drive through the outbox.
+async function applyEdit(id, fields) {
+  const p = byId[id];
+  enqueue({ type: 'edit', id, fields, editId: uid(), seenUpdatedAt: p.updatedAt || '' });
+  Object.assign(p, fields);
+  const cached = await kvGet('ideasCache').catch(() => null);
+  if (cached) { const c = (cached.data.ideas || []).find(i => i.id === id); if (c) Object.assign(c, fields); await kvSet('ideasCache', cached); }
+  IDEAS = IDEAS.filter(i => BY[i.stage]);
+  draw();
+  if (CUR === id) { if (BY[p.stage]) openPage(id); else history.back(); }
+}
+
+/* ---------- outbox: notes and edits wait here until the server takes them (also offline) ---------- */
+let OUT = [];
+async function enqueue(item) {
+  OUT.push(item);
+  await kvSet('outbox', OUT);
+  flushOut();
+}
+let flushingOut = false;
+async function flushOut() {
+  if (flushingOut || !OUT.length) { showOut(); return; }
+  const cfg = await kvGet('config').catch(() => null);
+  if (!cfg || !cfg.url || !cfg.secret) { showOut(); return; }
+  flushingOut = true;
+  try {
+    while (OUT.length) {
+      const it = OUT[0];
+      const res = await (await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ secret: cfg.secret, action: it.type }, it)) })).json();
+      if (!res.ok) { OUT_ERR = res.error === 'no audio' ? 'השרת עוד לא עודכן' : (res.error || 'error'); break; }
+      if (it.type === 'note') {   // keep it on screen as saved until the next full load
+        const pr = PROJ[it.key] = PROJ[it.key] || {};
+        (pr.notes = pr.notes || []).push({ at: 'עכשיו', comp: it.comp, text: it.text });
+      }
+      OUT.shift(); OUT_ERR = '';
+      await kvSet('outbox', OUT);
+    }
+  } catch (e) { OUT_ERR = 'אין חיבור'; }
+  flushingOut = false;
+  showOut();
+}
+let OUT_ERR = '';
+function showOut() {
+  $('note').textContent = OUT.length ? `⬆ ${OUT.length} שינויים ממתינים לדרייב${OUT_ERR ? ' (' + OUT_ERR + ')' : ''}` : '';
+}
+addEventListener('online', flushOut);
 
 // 🎧 opens the "Brain Meetup" project in the Claude app. The link is saved once, on this phone.
 // A long press changes it.
@@ -177,12 +404,14 @@ $('rec').onclick = () => location.href = './?idle';
 const note = s => $('note').textContent = s;
 
 function useData(data) {
+  PROJ = data.projects || {};
   IDEAS = (data.ideas || []).filter(i => BY[i.stage]);
   byId = Object.fromEntries(IDEAS.map(i => [i.id, i]));
   draw();
 }
 // Show the last copy at once (works offline), then ask the backend for a fresh one.
 (async () => {
+  OUT = (await kvGet('outbox').catch(() => null)) || [];
   const cached = await kvGet('ideasCache').catch(() => null);
   if (cached) useData(cached.data);
   const cfg = await kvGet('config').catch(() => null);
@@ -193,8 +422,11 @@ function useData(data) {
       body: JSON.stringify({ secret: cfg.secret, action: 'ideas' }) })).json();
     if (!out.ok) throw new Error(out.error || 'server error');
     await kvSet('ideasCache', { at: Date.now(), data: out.ideas });
+    // Edits still waiting in the outbox stay visible on top of the fresh copy.
+    OUT.filter(o => o.type === 'edit').forEach(o => { const i = (out.ideas.ideas || []).find(x => x.id === o.id); if (i) Object.assign(i, o.fields); });
     useData(out.ideas);
     note(IDEAS.length ? '' : 'עוד אין פרויקטים. הם יופיעו אחרי הפגישה הראשונה');
+    flushOut();
   } catch (e) {
     note(cached ? 'אין חיבור: מוצג המצב מ-' + new Date(cached.at).toLocaleDateString('he-IL') : 'לא הצלחתי לטעון: ' + e.message);
   }

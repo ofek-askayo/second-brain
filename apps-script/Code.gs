@@ -34,21 +34,32 @@ const TZ = 'Asia/Jerusalem';
  *   **מטרה:** …   **מצב:** …   **חסר:** …
  * Before the first migration there is no ideas folder; then the old ideas.json is read.
  */
-function readIdeas_() {
-  const system = prop_('SYSTEM_FOLDER_ID', '')
+function systemFolder_() {
+  return prop_('SYSTEM_FOLDER_ID', '')
     ? DriveApp.getFolderById(prop_('SYSTEM_FOLDER_ID'))
     : DriveApp.getFileById(prop_('IDEAS_FILE_ID')).getParents().next();
-  const dirs = system.getFoldersByName('ideas');
-  if (!dirs.hasNext()) return readIdeasJson_();
-
-  const newest = {};                       // id -> newest file
-  const files = dirs.next().getFiles();    // direct children only: history/ is skipped
+}
+function subFolder_(parent, name, create) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : (create ? parent.createFolder(name) : null);
+}
+/** id -> the newest file of that idea in ideas/ (direct children only: history/ is skipped). */
+function newestIdeaFiles_(dir) {
+  const newest = {};
+  const files = dir.getFiles();
   while (files.hasNext()) {
     const f = files.next();
     const m = f.getName().match(/^(i-\d+)/);
     if (!m || f.isTrashed() || !/\.md$/i.test(f.getName())) continue;
     if (!newest[m[1]] || f.getDateCreated() > newest[m[1]].getDateCreated()) newest[m[1]] = f;
   }
+  return newest;
+}
+
+function readIdeas_() {
+  const dir = subFolder_(systemFolder_(), 'ideas', false);
+  if (!dir) return readIdeasJson_();
+  const newest = newestIdeaFiles_(dir);
   const ideas = [], warnings = [];
   Object.keys(newest).sort().forEach(id => {
     const idea = parseIdeaMd_(newest[id].getBlob().getDataAsString('UTF-8'));
@@ -88,6 +99,137 @@ function parseIdeaMd_(text) {
   };
 }
 
+/**
+ * Big projects keep their own map in 05_System/projects:
+ *   "<key>.components.json" – written by that project (a new file each time; the newest wins)
+ *   "<key>.notes.md"        – Ofek's 💬 notes from the phone, one line each:
+ *                             "- 2026-12-01 20:10 | <component id or —> | text"
+ * A small idea without a components file keeps its notes under its own id ("i-0005.notes.md").
+ */
+function readProjects_() {
+  const dir = subFolder_(systemFolder_(), 'projects', false);
+  if (!dir) return {};
+  const comps = {}, notes = {};
+  const files = dir.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    if (f.isTrashed()) continue;
+    let m = f.getName().match(/^(.+)\.components\.json$/);
+    if (m) { if (!comps[m[1]] || f.getDateCreated() > comps[m[1]].getDateCreated()) comps[m[1]] = f; continue; }
+    m = f.getName().match(/^(.+)\.notes\.md$/);
+    if (m) notes[m[1]] = f;
+  }
+  const out = {};
+  Object.keys(comps).forEach(k => {
+    try { out[k] = JSON.parse(comps[k].getBlob().getDataAsString('UTF-8')); }
+    catch (e) { out[k] = { error: 'bad json: ' + e.message }; }
+  });
+  Object.keys(notes).forEach(k => {
+    (out[k] = out[k] || {}).notes = notes[k].getBlob().getDataAsString('UTF-8').split(/\r?\n/)
+      .map(l => l.match(/^-\s*([^|]+)\|\s*([^|]+)\|\s*(.*)$/)).filter(Boolean)
+      .map(m => ({ at: m[1].trim(), comp: m[2].trim() === '—' ? null : m[2].trim(), text: m[3].trim() }));
+  });
+  return out;
+}
+
+const oneLine_ = v => String(v == null ? '' : v).replace(/[\r\n|]+/g, ' ').trim();
+
+function appendLine_(folder, name, header, line) {
+  const it = folder.getFilesByName(name);
+  if (it.hasNext()) { const f = it.next(); f.setContent(f.getBlob().getDataAsString('UTF-8').replace(/\s*$/, '\n') + line + '\n'); }
+  else folder.createFile(name, `${header}\n\n${line}\n`, 'text/markdown');
+}
+
+/** 💬 from the phone: one line appended to "<key>.notes.md". noteId makes a retry harmless. */
+function addNote_(key, comp, text, noteId) {
+  key = oneLine_(key).replace(/[^\w.-]/g, '');
+  text = String(text || '').replace(/[\r\n|]+/g, ' ').trim();
+  if (!key || !text) return { ok: false, error: 'empty note' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (noteId && props.getProperty('note_' + noteId)) return { ok: true, duplicate: true };
+    const line = `- ${Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')} | ${oneLine_(comp) || '—'} | ${text}`;
+    appendLine_(subFolder_(systemFolder_(), 'projects', true), key + '.notes.md', `# 💬 ${key}`, line);
+    if (noteId) props.setProperty('note_' + noteId, '1');
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * ✏️ from the phone: changes fields of an idea in its newest file. The old text is copied to
+ * ideas/history first, and the change is logged in 05_System/phone-edits.md for the next meetup.
+ * fields: any of icon, name, region, stage, goal, description, missing.
+ * If Claude saved a newer file after the phone loaded the idea, that file is the one edited:
+ * the phone's fields win, and the log says so for the meetup.
+ */
+const EDIT_STAGES_ = ['raw', 'discussing', 'approved', 'ready', 'beta', 'recycle'];
+const EDIT_REGIONS_ = ['build', 'learn', 'self', 'fun', 'life'];
+function editIdea_(id, fields, editId, seenUpdatedAt) {
+  if (!/^i-\d+$/.test(id || '')) return { ok: false, error: 'bad id' };
+  fields = fields || {};
+  if (fields.stage && EDIT_STAGES_.indexOf(fields.stage) < 0) return { ok: false, error: 'bad stage' };
+  if (fields.region && EDIT_REGIONS_.indexOf(fields.region) < 0) return { ok: false, error: 'bad region' };
+  const system = systemFolder_();
+  const dir = subFolder_(system, 'ideas', false);
+  const file = dir && newestIdeaFiles_(dir)[id];
+  if (!file) return { ok: false, error: 'idea not found' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (editId && props.getProperty('edit_' + editId)) return { ok: true, duplicate: true };
+    const old = file.getBlob().getDataAsString('UTF-8');
+    const cur = parseIdeaMd_(old);
+    const lines = old.split(/\r?\n/);
+    const changed = [];
+    const icon = fields.icon ? oneLine_(fields.icon) : cur.icon, name = fields.name ? oneLine_(fields.name) : cur.name;
+    if (icon !== cur.icon || name !== cur.name) {
+      const i = lines.findIndex(l => /^#\s/.test(l));
+      if (i >= 0) lines[i] = `# ${icon} ${name}`;
+      changed.push('שם');
+    }
+    const mi = lines.findIndex(l => /^id:/.test(l.trim()));
+    if (mi >= 0) {
+      const parts = lines[mi].split('|').map(x => x.trim());
+      const setMeta = (label, v) => { const k = parts.findIndex(x => x.indexOf(label + ':') === 0); if (k >= 0) parts[k] = `${label}: ${v}`; };
+      if (fields.region && fields.region !== cur.region) { setMeta('אזור', fields.region); changed.push('אזור→' + fields.region); }
+      if (fields.stage && fields.stage !== cur.stage) { setMeta('שלב', fields.stage); changed.push('שלב→' + fields.stage); }
+      setMeta('עודכן', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'));
+      lines[mi] = parts.join(' | ');
+    }
+    [['goal', 'מטרה'], ['description', 'מצב'], ['missing', 'חסר']].forEach(([k, label]) => {
+      if (fields[k] == null || oneLine_(fields[k]) === cur[k]) return;
+      const v = oneLine_(fields[k]);
+      const re = new RegExp('^\\*\\*' + label + ':?\\*\\*');
+      const i = lines.findIndex(l => re.test(l.trim()));
+      if (i >= 0) lines[i] = `**${label}:** ${v}`;
+      else {   // add it after the last header field
+        const after = ['חסר', 'מצב', 'מטרה'].map(x => lines.findIndex(l => l.trim().indexOf('**' + x) === 0));
+        lines.splice(Math.max(Math.max.apply(null, after), mi + 2) + 1, 0, `**${label}:** ${v}`);
+      }
+      changed.push(label);
+    });
+    if (!changed.length) return { ok: true, unchanged: true };
+
+    const now = new Date();
+    file.makeCopy(`${id} ${Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH-mm')}.md`, subFolder_(dir, 'history', true));
+    file.setContent(lines.join('\n'));
+    if (name !== cur.name) file.setName(`${id} ${name}.md`);
+    const clash = seenUpdatedAt && cur.updatedAt && cur.updatedAt > seenUpdatedAt ? ' | ⚠️ התנגשות: קלוד שמר גרסה חדשה יותר, והשינוי מהטלפון נכתב עליה' : '';
+    appendLine_(system, 'phone-edits.md', '# ✏️ עריכות מהטלפון',
+      `- ${Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm')} | ${id} ${name} | ${changed.join(', ')}${clash}`);
+    if (editId) props.setProperty('edit_' + editId, '1');
+    return { ok: true, changed };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** The old single-file store, used only until the first migration creates ideas/. */
 function readIdeasJson_() {
   let newest = null;
@@ -125,8 +267,12 @@ function doPost(e) {
     if (body.secret !== prop_('SECRET')) return json_({ ok: false, error: 'unauthorized' });
     // Read-only: the brain view asks for the ideas store.
     if (body.action === 'ideas') {
-      return json_({ ok: true, ideas: readIdeas_() });
+      const ideas = readIdeas_();
+      ideas.projects = readProjects_();
+      return json_({ ok: true, ideas });
     }
+    if (body.action === 'note') return json_(addNote_(body.key, body.comp, body.text, body.noteId));
+    if (body.action === 'edit') return json_(editIdea_(body.id, body.fields, body.editId, body.seenUpdatedAt));
     if (!body.audio) return json_({ ok: false, error: 'no audio' });
 
     // One upload at a time, and each recording id is saved once even if the phone retries.

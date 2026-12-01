@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>פרויקטים – 3 סקיצות</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#f4f1ea;color:#2b2a33}
+  #ver{position:fixed;bottom:62px;right:8px;font-size:11px;opacity:.4;z-index:30}
+  .view{position:fixed;inset:0 0 58px 0;overflow:auto;display:none}
+  .view.on{display:block}
+  nav{position:fixed;bottom:0;left:0;right:0;height:58px;display:flex;background:#fff;box-shadow:0 -2px 10px rgba(0,0,0,.08);z-index:20}
+  nav button{flex:1;border:0;background:none;font:inherit;font-size:13px;color:#888;cursor:pointer}
+  nav button b{display:block;font-size:22px}
+  nav button.on{color:#3b5bdb;font-weight:700}
+
+  /* shared project token */
+  .tok{position:relative;width:64px;height:64px;flex:0 0 auto}
+  .tok svg{position:absolute;inset:0}
+  .tok .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px}
+  .tok .dot{position:absolute;bottom:2px;left:2px;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+  .tok .me{position:absolute;top:-6px;right:-6px;font-size:18px;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-3px)}}
+  .g{background:#2f9e44}.y{background:#f2b705}.r{background:#e03131}.p{background:#adb5bd}
+
+  /* 1: map */
+  #map{background:#cfe8c4}
+  #map .world{position:relative;width:560px;height:1500px;direction:ltr}
+  #map .band{position:absolute;left:0;right:0;display:flex;align-items:flex-start;padding:10px 16px;font-weight:700;font-size:15px;color:rgba(0,0,0,.45)}
+  #map .node{position:absolute;display:flex;flex-direction:column;align-items:center;cursor:pointer;transform:translate(-50%,-50%)}
+  #map .node .nm{margin-top:4px;background:rgba(255,255,255,.88);border-radius:8px;padding:1px 7px;font-size:12px;font-weight:600;direction:rtl;white-space:nowrap}
+  #map .node .tok{background:#fff;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+  #map .zoom{position:fixed;bottom:76px;left:12px;display:flex;flex-direction:column;gap:6px;z-index:10}
+  #map .zoom button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+
+  /* 2: cards */
+  #cards{padding:14px 14px 30px}
+  .sec{display:flex;align-items:center;gap:8px;margin:18px 4px 8px;font-weight:700;color:#666}
+  .sec .line{flex:1;height:2px;background:#e2ddd2}
+  .card{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 2px 6px rgba(0,0,0,.06);cursor:pointer}
+  .card .nm{font-weight:700;font-size:17px}
+  .pips{display:flex;gap:4px;margin-top:8px}
+  .pips i{width:18px;height:6px;border-radius:4px;background:#e2ddd2}
+  .pips i.d{background:#7c95f0}.pips i.c{background:#3b5bdb;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.4}}
+
+  /* 3: rows */
+  #rows{padding:8px 0 30px}
+  .row{margin:6px 0 14px}
+  .row h3{margin:8px 16px 6px;font-size:16px}
+  .strip{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 10px;scroll-snap-type:x mandatory}
+  .tile{flex:0 0 132px;height:150px;background:#fff;border-radius:18px;box-shadow:0 2px 6px rgba(0,0,0,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;scroll-snap-align:start;cursor:pointer}
+  .tile .nm{font-size:13px;font-weight:700;text-align:center;padding:0 6px}
+  .tile.empty{background:none;box-shadow:none;border:2px dashed #d8d2c4;color:#b0a894;font-size:13px}
+
+  /* project page */
+  #page{position:fixed;inset:0;background:#f4f1ea;overflow:auto;z-index:40;transform:translateY(100%);transition:transform .35s ease}
+  #page.on{transform:none}
+  #page .hd{display:flex;align-items:center;gap:14px;padding:18px 16px 6px}
+  #page .hd .big{font-size:48px}
+  #page h1{margin:0;font-size:22px}
+  #page .goal{color:#777;font-size:14px;margin-top:2px}
+  #page .x{position:fixed;top:12px;left:12px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:2}
+  .track{display:flex;align-items:flex-start;padding:16px 10px 4px;overflow-x:auto}
+  .st{flex:1 0 64px;display:flex;flex-direction:column;align-items:center;position:relative;font-size:11px;text-align:center;color:#888}
+  .st::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:4px;background:#e2ddd2;z-index:0}
+  .st:first-child::before{display:none}
+  .st.d::before,.st.c::before{background:#7c95f0}
+  .st .b{width:30px;height:30px;border-radius:50%;background:#e2ddd2;display:flex;align-items:center;justify-content:center;z-index:1;font-size:14px;color:#fff;margin-bottom:5px}
+  .st.d .b{background:#7c95f0}.st.c .b{background:#3b5bdb;box-shadow:0 0 0 6px rgba(59,91,219,.2);animation:pulse 1.6s infinite}
+  .st.c{color:#2b2a33;font-weight:700}
+  .gate{margin:8px 16px;background:#fff3cd;border-radius:14px;padding:10px 12px;font-size:14px}
+  .next{margin:8px 16px;background:#fff;border-radius:14px;padding:12px;font-size:15px;display:flex;gap:10px;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+  .next .who{font-size:24px}
+  .comps{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px 30px}
+  .comp{background:#fff;border-radius:16px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .comp .ci{font-size:28px}.comp b{display:block;margin:2px 0 6px}
+  .comp ol{margin:0;padding-inline-start:18px;font-size:12.5px;line-height:1.45}
+  .comp .dec{margin-top:8px;font-size:11.5px;color:#777;border-top:1px dashed #e2ddd2;padding-top:6px}
+  h2.sub{margin:14px 16px 2px;font-size:15px;color:#666}
+</style>
+</head>
+<body>
+<div id="ver">סקיצה · נתונים לדוגמה</div>
+
+<div id="map" class="view"><div class="world" id="world"></div>
+  <div class="zoom"><button onclick="zoom(1.2)">+</button><button onclick="zoom(1/1.2)">−</button></div></div>
+<div id="cards" class="view"></div>
+<div id="rows" class="view"></div>
+<div id="page"><button class="x" onclick="closeP()">✕</button><div id="pageIn"></div></div>
+
+<nav>
+  <button data-v="map"><b>🗺️</b>מפה</button>
+  <button data-v="cards"><b>🃏</b>כרטיסים</button>
+  <button data-v="rows"><b>🎬</b>שורות</button>
+</nav>
+
+<script>
+const STAGES = [
+  {n:'בטא', ic:'🍎'}, {n:'מוכן לאישור', ic:'🌸'}, {n:'אושר', ic:'🌳'}, {n:'בתהליך', ic:'🌿'}, {n:'זרעים', ic:'🌱'}];
+// neutral sample data. s = stage index above; at = current phase; st = status; me = next step is mine
+const P = [
+  {ic:'🚲',n:'מעקב רכיבה',s:0,at:4,ph:['רעיון','סקיצה','גרסה 1','שימוש','שיפורים'],st:'g',me:true,goal:'לראות כמה רכבתי השבוע'},
+  {ic:'🎸',n:'מאמן אקורדים',s:0,at:3,ph:['סקיצה','גרסה 1','שימוש','שיפורים'],st:'y',goal:'ללמוד 10 אקורדים בחודש'},
+  {ic:'🧺',n:'רשימת קניות',s:1,at:2,ph:['רעיון','תוכנית','אישור','בנייה'],st:'g',me:true,goal:'רשימה אחת לכל הבית'},
+  {ic:'📷',n:'אלבום טיולים',s:2,at:1,ph:['תכנון','סקיצה','גרסה 1','שימוש'],st:'r',goal:'אלבום אוטומטי מכל טיול'},
+  {ic:'🌍',n:'מפת חלומות',s:2,at:2,ph:['תכנון','מחקר','סקיצה','גרסה 1'],st:'g',goal:'מפה של כל מקום שרוצים לראות'},
+  {ic:'🍳',n:'מתכונים',s:3,at:0,ph:['דיון','תוכנית','גרסה 1'],st:'g',me:true,goal:'כל המתכונים במקום אחד'},
+  {ic:'🏃',n:'הרגל ריצה',s:3,at:1,ph:['דיון','ניסוי','הרגל'],st:'p',goal:'3 ריצות בשבוע'},
+  {ic:'🎨',n:'ציור דיגיטלי',s:3,at:0,ph:['דיון','קורס','פרויקט'],st:'y',goal:'לצייר משהו כל שבוע'},
+  {ic:'🔭',n:'צילום כוכבים',s:4,at:0,ph:[],st:'p'},
+  {ic:'🎲',n:'משחק קופסה',s:4,at:0,ph:[],st:'p'},
+  {ic:'🪴',n:'השקיה חכמה',s:4,at:0,ph:[],st:'p'},
+];
+P.forEach((p,i)=>{p.id=i;p.comps=[
+  {ic:'🎙️',n:'לכידה',does:['מקליט','שומר בתור','מעלה לדרייב'],dec:['בלי עצירה קולית','צליל קטן בהתחלה']},
+  {ic:'🧠',n:'סוכן סיכום',does:['קורא תמליל','מוצא רעיון','מעדכן קובץ'],dec:['Sonnet במקום Opus','פעם בשבוע']},
+  {ic:'📊',n:'מסך מצב',does:['מראה שלבים','מסמן ❗','פותח דף'],dec:['רק ויזואלי']},
+  {ic:'🔔',n:'תזכורות',does:['שישי בבוקר','לפי היומן'],dec:['רק יומן אחד']}];});
+
+function ring(p, size=64){
+  const total=p.ph.length, done=total?p.at/total:0, r=size/2-4, c=2*Math.PI*r;
+  const col=STAGECOL[p.s];
+  return `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#ece7dc" stroke-width="5"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"
+    stroke-dasharray="${c*done} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`;
+}
+const STAGECOL=['#d9480f','#d6336c','#2b8a3e','#74b816','#a68a64'];
+function tok(p){
+  return `<div class="tok">${ring(p)}<div class="ic">${p.ic}</div><div class="dot ${p.st}"></div>${p.me?'<div class="me">❗</div>':''}</div>`;
+}
+const pips=p=>p.ph.length?`<div class="pips">${p.ph.map((_,i)=>`<i class="${i<p.at?'d':i==p.at?'c':''}"></i>`).join('')}</div>`:'';
+
+/* 1: map — mature at the summit (top), seeds in the valley */
+let scale=1;
+function buildMap(){
+  const W=document.getElementById('world'), bandH=300;
+  const bg=['#f1e3c6','#e8d8b0','#d4e6b5','#bfdca8','#a9cf97'];
+  let h='';
+  STAGES.forEach((s,i)=>h+=`<div class="band" style="top:${i*bandH}px;height:${bandH}px;background:${bg[i]}">${s.ic} ${s.n}</div>`);
+  // winding road
+  h+=`<svg style="position:absolute;inset:0" width="560" height="1500"><path d="M280 1500 C 60 1350, 500 1200, 280 1050 S 60 750, 280 600 S 500 300, 280 40" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".55" stroke-dasharray="2 26"/></svg>`;
+  STAGES.forEach((s,i)=>{
+    const items=P.filter(p=>p.s==i);
+    items.forEach((p,k)=>{
+      const x=40+(k+1)*480/(items.length+1), y=i*bandH+bandH/2+(k%2?40:-10);
+      h+=`<div class="node" style="left:${x}px;top:${y}px" onclick="openP(${p.id})">${tok(p)}<div class="nm">${p.n}</div></div>`;
+    });
+  });
+  W.innerHTML=h;
+}
+function zoom(f){scale=Math.min(1.6,Math.max(.45,scale*f));const W=document.getElementById('world');W.style.transform=`scale(${scale})`;W.style.transformOrigin='0 0';
+  W.parentElement.style.setProperty('--d','');W.style.marginBottom=(1500*(scale-1))+'px';W.style.marginRight=(560*(scale-1))+'px';}
+
+/* 2: cards */
+function buildCards(){
+  let h='';
+  STAGES.forEach((s,i)=>{
+    const items=P.filter(p=>p.s==i); if(!items.length) return;
+    h+=`<div class="sec"><span style="font-size:22px">${s.ic}</span>${s.n}<span class="line"></span></div>`;
+    items.forEach(p=>h+=`<div class="card" onclick="openP(${p.id})">${tok(p)}<div><div class="nm">${p.n}</div>${pips(p)}</div></div>`);
+  });
+  document.getElementById('cards').innerHTML=h;
+}
+
+/* 3: rows */
+function buildRows(){
+  let h='';
+  STAGES.forEach((s,i)=>{
+    const items=P.filter(p=>p.s==i);
+    h+=`<div class="row"><h3>${s.ic} ${s.n}</h3><div class="strip">`+
+      (items.length?items.map(p=>`<div class="tile" onclick="openP(${p.id})">${tok(p)}<div class="nm">${p.n}</div>${pips(p)}</div>`).join(''):'<div class="tile empty">ריק</div>')+
+      `</div></div>`;
+  });
+  document.getElementById('rows').innerHTML=h;
+}
+
+/* project page */
+function openP(id){
+  const p=P[id];
+  let t=p.ph.length?`<div class="track">${p.ph.map((n,i)=>`<div class="st ${i<p.at?'d':i==p.at?'c':''}"><div class="b">${i<p.at?'✓':i+1}</div>${n}</div>`).join('')}</div>`:'<p style="margin:14px 16px;color:#888">🌱 זרע – עוד אין שלבים</p>';
+  let gate=p.ph.length&&p.at<p.ph.length-1?`<div class="gate">🚧 <b>שער:</b> 3 שימושים אמיתיים בלי באג</div>`:'';
+  let next=p.ph.length?`<div class="next"><span class="who">${p.me?'👤':'🤖'}</span><span>${p.me?'לבדוק בטלפון ולשלוח צילום מסך':'קלוד בונה את המסך הבא'}</span></div>`:'';
+  document.getElementById('pageIn').innerHTML=
+    `<div class="hd"><span class="big">${p.ic}</span><div><h1>${p.n}</h1><div class="goal">${p.goal||''}</div></div></div>`+
+    t+gate+next+(p.ph.length?`<h2 class="sub">רכיבים</h2><div class="comps">${p.comps.map(c=>
+      `<div class="comp"><div class="ci">${c.ic}</div><b>${c.n}</b><ol>${c.does.map(d=>`<li>${d}</li>`).join('')}</ol><div class="dec">⚖️ ${c.dec.join(' · ')}</div></div>`).join('')}</div>`:'');
+  document.getElementById('page').classList.add('on');
+  history.pushState({p:1},'');
+}
+function closeP(){document.getElementById('page').classList.remove('on')}
+addEventListener('popstate',closeP);
+
+function show(v){
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
+  if(v=='map'){const m=document.getElementById('map');m.scrollTop=0;m.scrollLeft=(560*scale-m.clientWidth)/2;}
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+buildMap();buildCards();buildRows();scale=1;zoom(Math.min(1,innerWidth/560));show('map');
+</script>
+</body>
+</html>

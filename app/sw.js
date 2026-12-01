@@ -1,6 +1,6 @@
 // Service worker: offline app shell + background upload of queued recordings.
 importScripts('store.js');
-const CACHE = 'sb-v13';
+const CACHE = 'sb-v14';
 const SHELL = ['./', 'index.html', 'world.html', 'projects.html', 'store.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {   // revalidate, so a new version shows up at once
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(req, copy));
       return res;

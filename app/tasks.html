@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>המשימות</title>
+<meta name="theme-color" content="#f4f1ea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<script src="store.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#f4f1ea;color:#2b2a33}
+  body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 90px)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}
+  header h1{margin:0;font-size:20px}
+  header button{border:0;background:#fff;border-radius:99px;padding:8px 12px;font:inherit;font-size:13px}
+  #note{margin:4px 16px;font-size:13px;color:#888;min-height:1em}
+  #ver{position:fixed;bottom:6px;left:8px;font-size:11px;opacity:.4}
+
+  h3{margin:14px 16px 6px;font-size:16px}
+  h3 small{color:#999;font-weight:400}
+  .list{padding:0 16px}
+  .empty{color:#999;font-size:13px;padding:4px 2px 8px}
+  .task{display:flex;align-items:flex-start;gap:10px;background:#fff;border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 1px 4px rgba(0,0,0,.05);transition:opacity .25s,transform .25s}
+  .task.gone{opacity:0;transform:translateX(-30px)}
+  .task .body{flex:1;min-width:0;line-height:1.45}
+  .task .tx{font-size:15px}
+  .task .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:12px;color:#8a8172}
+  .task .due{background:#f1efe9;border-radius:99px;padding:1px 8px}
+  .task .due.late{background:#ffe3e3;color:#c92a2a;font-weight:700}
+  .task .due.today{background:#fff3cd;color:#8a6100}
+  .done{flex:0 0 34px;height:34px;border-radius:50%;border:2px solid #c9c2b4;background:#fff;font-size:17px;color:transparent;cursor:pointer}
+  .done:active{background:#d3f9d8;border-color:#2b8a3e;color:#2b8a3e}
+  .task.claude{border-inline-start:5px solid #d9774a;cursor:pointer}
+  .go{flex:0 0 auto;align-self:center;border:0;background:#d9774a;color:#fff;border-radius:99px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+
+  #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#2b2a33;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;z-index:20;font-size:14px}
+  #toast.on{display:flex}
+  #toast button{border:0;background:none;color:#91a7ff;font:inherit;font-weight:700}
+
+  .fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);width:64px;height:64px;border-radius:50%;border:0;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer;z-index:10;background:#fff}
+  #rec{right:18px}
+  #proj{left:18px}
+</style>
+</head>
+<body>
+<header><h1>המשימות</h1><button id="reload">↻ רענון</button></header>
+<div id="note"></div>
+<main id="lists"></main>
+
+<div id="toast"><span id="toastTx"></span><button id="undo">ביטול</button></div>
+<button class="fab" id="proj" aria-label="הפרויקטים">🗂️</button>
+<button class="fab" id="rec" aria-label="הקלטה חדשה">🎙️</button>
+<div id="ver">v17</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const note = s => $('note').textContent = s;
+let TASKS = [];
+let OUT = [];        // the shared outbox (projects.html sends it too)
+let HOLD = null;     // a ✓ still inside its undo window: { id, timer }
+
+// "2026-12-04" or "2026-12-04 21:00" → a Date; anything else (free text) → null.
+function dueDate(d) {
+  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2}))?/);
+  return m ? new Date(+m[1], m[2] - 1, +m[3], m[4] ? +m[4] : 23, m[5] ? +m[5] : 59) : null;
+}
+// Dated tasks first (soonest on top), then free-text "עד", then no "עד".
+function sortKey(t) {
+  const d = dueDate(t.due);
+  return d ? '0' + d.toISOString() : t.due ? '1' + t.id : '2' + t.id;
+}
+function dueChip(t) {
+  if (!t.due) return '';
+  const d = dueDate(t.due);
+  if (!d) return `<span class="due">⏳ ${esc(t.due)}</span>`;
+  const now = new Date(), sameDay = d.toDateString() === now.toDateString();
+  const cls = d < now ? 'late' : sameDay ? 'today' : '';
+  const label = sameDay ? 'היום' + (/\d:\d/.test(t.due) ? ' ' + t.due.split(/\s+/)[1] : '')
+    : d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' }) + (/\d:\d/.test(t.due) ? ' ' + t.due.split(/\s+/)[1] : '');
+  return `<span class="due ${cls}">${d < now ? '⚠️ ' : '⏳ '}${esc(label)}</span>`;
+}
+
+// The message a new Claude chat opens with: Claude already knows what to do.
+function prompt(t) {
+  return `בצע את משימה ${t.id} מקובץ המשימות ב-Drive: ${t.text}` + (t.idea ? ` (רעיון: ${t.idea})` : '') +
+    '. קרא את הרעיון הקשור לפני שאתה מתחיל, ודבר איתי תוך כדי.';
+}
+
+function isOpen(t) {
+  return !t.done && !OUT.some(o => o.type === 'taskDone' && o.id === t.id) && !(HOLD && HOLD.id === t.id);
+}
+function card(t) {
+  const meta = `<div class="meta">${dueChip(t)}${t.idea ? `<span>💡 ${esc(t.idea)}</span>` : ''}<span>${esc(t.id)}</span></div>`;
+  const done = `<button class="done" data-done="${esc(t.id)}" aria-label="בוצע">✓</button>`;
+  if (t.who === 'claude')
+    return `<div class="task claude" data-go="${esc(t.id)}">${done}<div class="body"><div class="tx">${esc(t.text)}</div>${meta}</div><button class="go" data-go="${esc(t.id)}">▶ לבצע</button></div>`;
+  return `<div class="task" data-id="${esc(t.id)}">${done}<div class="body"><div class="tx">${esc(t.text)}</div>${meta}</div></div>`;
+}
+function draw() {
+  const open = TASKS.filter(isOpen).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  const sec = (who, title, empty) => {
+    const items = open.filter(t => t.who === who);
+    return `<h3>${title} <small>${items.length || ''}</small></h3><div class="list">${items.length ? items.map(card).join('') : `<div class="empty">${empty}</div>`}</div>`;
+  };
+  $('lists').innerHTML = sec('ofek', '👤 שלי', 'אין משימות פתוחות') + sec('claude', '🤖 של Claude', 'אין משימות פתוחות ל-Claude');
+}
+
+$('lists').addEventListener('click', e => {
+  const d = e.target.closest('[data-done]');
+  if (d) { e.stopPropagation(); markDone(d.dataset.done, d.closest('.task')); return; }
+  const g = e.target.closest('[data-go]');
+  if (g) runClaude(g.dataset.go);
+});
+
+// ▶ opens a new chat in Claude with the message written. It is also copied, in case the app opens without it.
+async function runClaude(id) {
+  const t = TASKS.find(x => x.id === id); if (!t) return;
+  const text = prompt(t);
+  if (navigator.vibrate) navigator.vibrate(30);
+  try { await navigator.clipboard.writeText(text); } catch (e) {}
+  location.href = 'https://claude.ai/new?q=' + encodeURIComponent(text);
+}
+
+// ✓ hides the task at once; it goes to Drive after a few seconds, unless ביטול is pressed.
+function markDone(id, el) {
+  if (HOLD) commitHold();
+  if (navigator.vibrate) navigator.vibrate(30);
+  const t = TASKS.find(x => x.id === id);
+  HOLD = { id, timer: setTimeout(commitHold, 4000) };
+  if (el) el.classList.add('gone');
+  setTimeout(draw, 250);
+  $('toastTx').textContent = '✅ ' + (t ? t.text.slice(0, 40) + (t.text.length > 40 ? '…' : '') : id);
+  $('toast').classList.add('on');
+}
+$('undo').onclick = () => {
+  if (!HOLD) return;
+  clearTimeout(HOLD.timer); HOLD = null;
+  $('toast').classList.remove('on');
+  draw();
+};
+async function commitHold() {
+  if (!HOLD) return;
+  const id = HOLD.id;
+  clearTimeout(HOLD.timer); HOLD = null;
+  $('toast').classList.remove('on');
+  OUT.push({ type: 'taskDone', id });
+  await kvSet('outbox', OUT);
+  const t = TASKS.find(x => x.id === id); if (t) t.done = true;
+  await saveCache();
+  flushOut();
+}
+// Leaving the page (▶, 🗂️, closing the app) sends a pending ✓ right away.
+addEventListener('pagehide', () => { if (HOLD) commitHold(); });
+
+/* ---------- outbox: same queue and rules as the projects screen ---------- */
+let flushingOut = false, OUT_ERR = '';
+async function flushOut() {
+  if (flushingOut || !OUT.length) { showOut(); return; }
+  const cfg = await kvGet('config').catch(() => null);
+  if (!cfg || !cfg.url || !cfg.secret) { showOut(); return; }
+  flushingOut = true;
+  try {
+    while (OUT.length) {
+      const it = OUT[0];
+      const res = await (await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ secret: cfg.secret, action: it.type }, it)) })).json();
+      if (!res.ok) {
+        // A task that is no longer in the file can't be marked; drop it instead of blocking the queue.
+        if (res.error === 'task not found') { OUT.shift(); await kvSet('outbox', OUT); continue; }
+        OUT_ERR = res.error === 'no audio' ? 'השרת עוד לא עודכן' : (res.error || 'error'); break;
+      }
+      OUT.shift(); OUT_ERR = '';
+      await kvSet('outbox', OUT);
+    }
+  } catch (e) { OUT_ERR = 'אין חיבור'; }
+  flushingOut = false;
+  showOut();
+}
+function showOut() {
+  if (OUT.length) note(`⬆ ${OUT.length} שינויים ממתינים לדרייב${OUT_ERR ? ' (' + OUT_ERR + ')' : ''}`);
+}
+addEventListener('online', flushOut);
+
+const saveCache = () => kvSet('tasksCache', { at: Date.now(), tasks: TASKS }).catch(() => {});
+
+async function load() {
+  const cfg = await kvGet('config').catch(() => null);
+  if (!cfg || !cfg.url || !cfg.secret) { note('הדרייב לא מחובר. אפשר לחבר במסך ההקלטה עם ‎#setup'); return; }
+  if (!TASKS.length) note('טוען…');
+  try {
+    const out = await (await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ secret: cfg.secret, action: 'tasks' }) })).json();
+    if (!out.ok) throw new Error(out.error === 'no audio' ? 'השרת עוד לא עודכן (צריך לפרוס את Code.gs מחדש)' : (out.error || 'server error'));
+    TASKS = out.tasks || [];
+    await saveCache();
+    draw();
+    note(out.file ? '' : 'עוד אין קובץ משימות בדרייב');
+    flushOut();
+  } catch (e) {
+    const cached = await kvGet('tasksCache').catch(() => null);
+    note(cached ? 'אין חיבור: מוצג המצב מ-' + new Date(cached.at).toLocaleDateString('he-IL') : 'לא הצלחתי לטעון: ' + e.message);
+  }
+}
+$('reload').onclick = load;
+$('proj').onclick = () => location.href = 'projects.html';
+$('rec').onclick = () => location.href = './?idle';
+
+// Show the last copy at once (works offline), then ask the backend for a fresh one.
+(async () => {
+  OUT = (await kvGet('outbox').catch(() => null)) || [];
+  const cached = await kvGet('tasksCache').catch(() => null);
+  if (cached) { TASKS = cached.tasks || []; draw(); }
+  load();
+})();
+// Coming back from Claude: refresh, Claude may have finished a task.
+addEventListener('pageshow', e => { if (e.persisted) load(); });
+</script>
+</body>
+</html>

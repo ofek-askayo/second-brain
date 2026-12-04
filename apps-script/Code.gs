@@ -248,6 +248,71 @@ function editIdea_(id, fields, editId, seenUpdatedAt) {
   }
 }
 
+/**
+ * Tasks: "משימות.md" in 05_System. Every update is a new file with the same name; the newest wins.
+ *   ## 👤 משימות של אופק          (a header with "Claude" in it starts Claude's list)
+ *   - [ ] t-0004 | i-0005 Second Brain | the task | נוצר: 2026-12-04 | עד: 2026-12-04 21:00
+ * "עד" is a date, a date and time, free text, or "—".
+ */
+const TASKS_NAME_ = 'משימות.md';
+function newestTasksFile_(system) {
+  let newest = null;
+  const it = system.getFilesByName(TASKS_NAME_);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!f.isTrashed() && (!newest || f.getDateCreated() > newest.getDateCreated())) newest = f;
+  }
+  return newest;
+}
+const TASK_RE_ = /^\s*-\s*\[([ xX])\]\s*(t-\d+)\s*\|(.*)$/;
+function parseTasks_(text) {
+  const tasks = [];
+  let who = 'ofek';
+  text.split(/\r?\n/).forEach(l => {
+    if (/^##\s/.test(l.trim())) { who = /claude/i.test(l) ? 'claude' : 'ofek'; return; }
+    const m = l.match(TASK_RE_);
+    if (!m) return;
+    const parts = m[3].split('|').map(x => x.trim());
+    const take = label => { const i = parts.findIndex(x => x.indexOf(label + ':') === 0); return i < 0 ? '' : parts.splice(i, 1)[0].slice(label.length + 1).trim(); };
+    const due = take('עד'), created = take('נוצר');
+    const idea = parts.shift() || '';
+    tasks.push({ id: m[2], done: m[1] !== ' ', who, idea, text: parts.join(' | '), created, due: due === '—' ? '' : due });
+  });
+  return tasks;
+}
+function readTasks_() {
+  const f = newestTasksFile_(systemFolder_());
+  if (!f) return { tasks: [], file: null };
+  return { tasks: parseTasks_(f.getBlob().getDataAsString('UTF-8')), file: f.getDateCreated().toISOString() };
+}
+
+/** ✓ from the phone: a new "משימות.md" with [x] on that task's line, and a line in phone-edits.md. */
+function taskDone_(id) {
+  if (!/^t-\d+$/.test(id || '')) return { ok: false, error: 'bad id' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const system = systemFolder_();
+    const f = newestTasksFile_(system);
+    if (!f) return { ok: false, error: 'no tasks file' };
+    const lines = f.getBlob().getDataAsString('UTF-8').split(/\r?\n/);
+    const i = lines.findIndex(l => { const m = l.match(TASK_RE_); return m && m[2] === id; });
+    if (i < 0) return { ok: false, error: 'task not found' };
+    if (lines[i].match(TASK_RE_)[1] !== ' ') return { ok: true, already: true };   // a retry, or Claude marked it first
+    lines[i] = lines[i].replace(/\[ \]/, '[x]');
+    const now = new Date(), day = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+    const u = lines.findIndex(l => /^עודכן:/.test(l.trim()));
+    if (u >= 0) lines[u] = 'עודכן: ' + day;
+    system.createFile(TASKS_NAME_, lines.join('\n'), 'text/markdown');
+    const t = parseTasks_(lines[i])[0];
+    appendLine_(system, 'phone-edits.md', '# ✏️ עריכות מהטלפון',
+      `- ${Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm')} | ${id} ${oneLine_(t && t.text).slice(0, 80)} | ✅ סומנה כבוצעה`);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** The old single-file store, used only until the first migration creates ideas/. */
 function readIdeasJson_() {
   let newest = null;
@@ -291,6 +356,8 @@ function doPost(e) {
     }
     if (body.action === 'note') return json_(addNote_(body.key, body.comp, body.text, body.noteId));
     if (body.action === 'edit') return json_(editIdea_(body.id, body.fields, body.editId, body.seenUpdatedAt));
+    if (body.action === 'tasks') return json_(Object.assign({ ok: true }, readTasks_()));
+    if (body.action === 'taskDone') return json_(taskDone_(body.id));
     if (!body.audio) return json_({ ok: false, error: 'no audio' });
 
     // One upload at a time, and each recording id is saved once even if the phone retries.
